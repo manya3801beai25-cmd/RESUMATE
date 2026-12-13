@@ -80,9 +80,9 @@ export function extractKeywords(text = '') {
 
   // Check multi-word and single-word skills safely
   ALL_SKILLS.forEach(skill => {
-    // Regex boundary check (handles symbols like .js, c++, c# gracefully)
+    // Regex boundary check (handles symbols like .js, c++, c# and sentence-ending periods gracefully)
     const escaped = skill.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
-    const regex = new RegExp(`(?:^|[^a-zA-Z0-9#+.])${escaped}(?:$|[^a-zA-Z0-9#+.])`, 'gi');
+    const regex = new RegExp(`(?:^|[^a-zA-Z0-9#+.])(${escaped})(?:$|[^a-zA-Z0-9#+.]|\\.(?=\\s|$))`, 'gi');
     const matches = normalized.match(regex);
 
     if (matches && matches.length > 0) {
