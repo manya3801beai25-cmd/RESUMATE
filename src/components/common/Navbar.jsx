@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { useLanguage } from '../../context/LanguageContext';
 import { 
   Cpu, 
   ClipboardList,
@@ -13,34 +12,32 @@ import {
   HelpCircle, 
   User, 
   Menu, 
-  X, 
-  Languages
+  X
 } from 'lucide-react';
 
 export default function Navbar({ user, onOpenAuthModal }) {
-  const { currentLang, changeLanguage, t } = useLanguage();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
 
   // 1. OLD / CORE TOOLS (First in navbar)
   const oldFeatures = [
-    { to: '/builder', label: t.nav.builder || 'Builder', icon: FileEdit },
-    { to: '/scanner', label: t.nav.scanner || 'ATS Scanner', icon: ScanSearch },
-    { to: '/cover-letter', label: t.nav.coverLetter || 'Cover Letter', icon: Mail },
+    { to: '/builder', label: 'Builder', icon: FileEdit },
+    { to: '/scanner', label: 'ATS Scanner', icon: ScanSearch },
+    { to: '/cover-letter', label: 'Cover Letter', icon: Mail },
   ];
 
   // 2. NEW FEATURES (Added right afterwards in sequence: Interview -> App Tracker -> LinkedIn -> Roadmap)
   const newFeatures = [
-    { to: '/interview-prep', label: t.nav.interviewPrep || 'Interview Prep', icon: GraduationCap },
-    { to: '/tracker', label: t.nav.tracker || 'App Tracker', icon: ClipboardList },
-    { to: '/linkedin-analyzer', label: t.nav.linkedin || 'LinkedIn Audit', icon: Linkedin },
-    { to: '/roadmap', label: t.nav.roadmap || 'Roadmap', icon: Compass },
+    { to: '/interview-prep', label: 'Interview Prep', icon: GraduationCap },
+    { to: '/tracker', label: 'App Tracker', icon: ClipboardList },
+    { to: '/linkedin-analyzer', label: 'LinkedIn Audit', icon: Linkedin },
+    { to: '/roadmap', label: 'Roadmap', icon: Compass },
   ];
 
   // 3. END FEATURE (Help Desk placed at the very end of navigation)
   const endFeature = { 
     to: '/help-desk', 
-    label: t.nav.helpDesk || 'Help Desk', 
+    label: 'Help Desk', 
     icon: HelpCircle 
   };
 
@@ -62,14 +59,14 @@ export default function Navbar({ user, onOpenAuthModal }) {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-black text-xl tracking-wider text-white group-hover:text-cyan-300 transition-colors">
-                  {t.nav.brand}
+                  RESUMATE
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono font-bold border border-cyan-500/40">
                   v2.0
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 font-mono hidden 2xl:block">
-                {t.nav.brandSubtitle}
+                AI ATS & Career Copilot
               </p>
             </div>
           </div>
@@ -89,7 +86,7 @@ export default function Navbar({ user, onOpenAuthModal }) {
               }
             >
               <Cpu className="w-3.5 h-3.5" />
-              <span>{t.nav.home}</span>
+              <span>Home</span>
             </NavLink>
 
             {/* Subtle Divider */}
@@ -165,50 +162,8 @@ export default function Navbar({ user, onOpenAuthModal }) {
 
           </nav>
 
-          {/* Right Language Switcher & Profile Actions */}
+          {/* Right Profile Actions */}
           <div className="flex items-center gap-2 shrink-0">
-            
-            {/* Language Selector */}
-            <div className="flex items-center gap-0.5 bg-black/50 p-1 rounded-xl border border-white/10">
-              <Languages className="w-3.5 h-3.5 text-cyan-400 ml-1 hidden xl:block" />
-              
-              <button
-                onClick={() => changeLanguage('en')}
-                className={`px-2 py-1 rounded-lg text-xs font-bold transition-all ${
-                  currentLang === 'en'
-                    ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                title="English"
-              >
-                EN
-              </button>
-
-              <button
-                onClick={() => changeLanguage('hi')}
-                className={`px-2 py-1 rounded-lg text-xs font-bold transition-all ${
-                  currentLang === 'hi'
-                    ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                title="हिन्दी (Hindi)"
-              >
-                हिन्दी
-              </button>
-
-              <button
-                onClick={() => changeLanguage('pa')}
-                className={`px-2 py-1 rounded-lg text-xs font-bold transition-all ${
-                  currentLang === 'pa'
-                    ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                title="ਪੰਜਾਬੀ (Punjabi)"
-              >
-                ਪੰਜਾਬੀ
-              </button>
-            </div>
-
             {/* User Profile / Guest Mode */}
             {user && (
               <button
@@ -216,7 +171,7 @@ export default function Navbar({ user, onOpenAuthModal }) {
                 className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 hover:text-white transition-all cursor-pointer"
               >
                 <User className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="max-w-[85px] xl:max-w-[110px] truncate">{user.name || t.nav.guest}</span>
+                <span className="max-w-[85px] xl:max-w-[110px] truncate">{user.name || 'Guest Mode'}</span>
               </button>
             )}
 
@@ -250,7 +205,7 @@ export default function Navbar({ user, onOpenAuthModal }) {
               }
             >
               <Cpu className="w-4 h-4" />
-              <span>{t.nav.home}</span>
+              <span>Home</span>
             </NavLink>
 
             {/* Old Features */}
@@ -329,7 +284,7 @@ export default function Navbar({ user, onOpenAuthModal }) {
                 className="w-full mt-2 py-2.5 rounded-xl bg-white/10 text-xs font-bold text-slate-200 flex items-center justify-center gap-2"
               >
                 <User className="w-4 h-4 text-cyan-400" />
-                <span>{user.name} ({user.tier || t.nav.guest})</span>
+                <span>{user.name} ({user.tier || 'Guest Mode'})</span>
               </button>
             )}
           </div>

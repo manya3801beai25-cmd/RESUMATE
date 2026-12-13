@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { useLanguage } from '../../context/LanguageContext';
 import { 
   CAREER_ROADMAPS, 
   getRoadmapStats, 
@@ -24,8 +23,6 @@ import confetti from 'canvas-confetti';
  * Clean, Spacious, and Short Phased Milestones
  */
 export default function CareerRoadmapView({ resumeData, addToast }) {
-  const { t } = useLanguage();
-
   // 1. Active Role Selection
   const [selectedRoleId, setSelectedRoleId] = useState('ml_engineer');
 

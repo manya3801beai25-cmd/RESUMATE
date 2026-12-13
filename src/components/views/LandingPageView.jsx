@@ -167,7 +167,7 @@ export default function LandingPageView({ onNavigate, addToast }) {
             <CheckCircle2 className="w-4 h-4" /> 100% Client-Side Privacy
           </span>
           <span className="flex items-center gap-1.5 text-cyan-400">
-            <Sparkles className="w-4 h-4" /> Multilingual: EN • हिन्दी • ਪੰਜਾਬੀ
+            <Sparkles className="w-4 h-4" /> Gemini AI Career Copilot
           </span>
           <span className="flex items-center gap-1.5 text-violet-400">
             <Compass className="w-4 h-4" /> 4 Career Roadmaps

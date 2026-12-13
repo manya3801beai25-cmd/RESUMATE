@@ -5,12 +5,6 @@ import {
   prepareGeminiPostRequest,
 } from './_lib/geminiClient.js';
 
-const LANGUAGE_NAMES = {
-  en: 'English',
-  hi: 'Hindi (Devanagari script)',
-  pa: 'Punjabi (Gurmukhi script)',
-};
-
 const RESPONSE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
@@ -44,25 +38,23 @@ const RESPONSE_SCHEMA = {
   required: ['overallScore', 'headlineFeedback', 'generatedHeadlines', 'generatedAbout'],
 };
 
-function buildPrompt({ targetRole, headline, skills, resumeSummary, language }) {
-  const outputLanguage = LANGUAGE_NAMES[language] || LANGUAGE_NAMES.en;
+function buildPrompt({ targetRole, headline, skills, resumeSummary }) {
   const skillsText =
     Array.isArray(skills) && skills.length > 0 ? skills.join(', ') : 'React, TypeScript, Node.js';
 
-  return `You are a technical recruiter and LinkedIn SEO specialist. Audit the user's current LinkedIn headline and generate optimized recruiter-ready headlines and an About summary.
+  return `You are a technical recruiter and LinkedIn SEO specialist. Audit the user's current LinkedIn headline and generate optimized recruiter-ready headlines and an About summary in clear English.
 
 CANDIDATE INPUT:
 - Target Job Title: ${targetRole}
 - Current Headline: ${headline || '(empty)'}
 - Candidate Skills: ${skillsText}
 - Resume Summary Context: ${resumeSummary || 'Not provided'}
-- Preferred Language for generated About section: ${outputLanguage}
 
 REQUIREMENTS:
 1. Score the current headline realistically between 20 and 99 ("overallScore") based on keyword relevance, clarity, value proposition, and recruiter searchability.
 2. Provide 2 to 4 concise, concrete "headlineFeedback" bullets tailored to their actual headline.
 3. Generate 3 distinct "generatedHeadlines" (each <= 200 characters) tailored to "${targetRole}" and their actual skills—do NOT invent fake metrics if none were provided; use strong role/stack/value positioning instead.
-4. Write a well-structured "generatedAbout" section in ${outputLanguage} (120–220 words) with clear sections and a Call-To-Action at the end.`;
+4. Write a well-structured "generatedAbout" section in English (120–220 words) with clear sections and a Call-To-Action at the end.`;
 }
 
 export default async function handler(req, res) {
@@ -84,7 +76,6 @@ export default async function handler(req, res) {
     : [];
   const resumeSummary =
     typeof body.resumeSummary === 'string' ? body.resumeSummary.trim().slice(0, 1500) : '';
-  const language = LANGUAGE_NAMES[body.language] ? body.language : 'en';
 
   try {
     const prompt = buildPrompt({
@@ -92,7 +83,6 @@ export default async function handler(req, res) {
       headline,
       skills,
       resumeSummary,
-      language,
     });
 
     const { data: parsed, model } = await generateStructuredJson({
@@ -132,7 +122,6 @@ export default async function handler(req, res) {
       meta: {
         model,
         targetRole,
-        language,
         generatedAt: new Date().toISOString(),
       },
     });

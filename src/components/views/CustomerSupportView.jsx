@@ -47,11 +47,6 @@ const WEBSITE_FAQS = [
     id: 9,
     q: 'Is my personal data and resume information safe and private?',
     a: 'Yes, 100% private. RESUMATE runs completely on the client-side. All resume editing, ATS scoring, and application tracking data are saved locally in your browser storage (localStorage). Zero data is sent to external tracking servers.'
-  },
-  {
-    id: 10,
-    q: 'How do I switch the website language?',
-    a: 'Use the language selector in the top-right corner of the Navbar to toggle between English (EN), हिन्दी (Hindi), and ਪੰਜਾਬੀ (Punjabi) at any time.'
   }
 ];
 

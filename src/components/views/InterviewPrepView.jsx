@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useLanguage } from '../../context/LanguageContext';
 import { extractKeywords } from '../../utils/atsEngine';
 import { extractSkillsFromResume, SAMPLE_TECH_JOBS } from '../../utils/jobMatchingEngine';
 import { generateInterviewQuestions } from '../../utils/gemini';
@@ -78,7 +77,6 @@ const DEFAULT_ROLE_PRESETS = [
 ];
 
 export default function InterviewPrepView({ resumeData, plainTextResume = '', addToast }) {
-  useLanguage();
   const fileInputRef = useRef(null);
   const abortControllerRef = useRef(null);
 

@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { useLanguage } from '../../context/LanguageContext';
 import { 
   analyzeLinkedInProfile, 
   LINKEDIN_SAMPLE_PROFILES 
@@ -22,8 +21,6 @@ import {
  * LinkedInAnalyzerView - Short, Clean, and Easy-to-Understand
  */
 export default function LinkedInAnalyzerView({ resumeData, addToast }) {
-  const { currentLang } = useLanguage();
-
   // 1. Just 2 Short Inputs! (Role & Headline)
   const [targetRole, setTargetRole] = useState(
     () => resumeData?.personal?.roleTitle?.trim() || LINKEDIN_SAMPLE_PROFILES.fullstack.targetRole
@@ -55,10 +52,9 @@ export default function LinkedInAnalyzerView({ resumeData, addToast }) {
       headline,
       about: resumeData?.summary || 'Software engineer specializing in building modern web applications. Open to new roles.',
       skills: resumeSkills.join(', '),
-      targetRole,
-      language: currentLang
+      targetRole
     });
-  }, [headline, targetRole, currentLang, resumeData, resumeSkills]);
+  }, [headline, targetRole, resumeData, resumeSkills]);
 
   const activeResult = aiResult || localResult;
   const { overallScore, headlineFeedback, generatedHeadlines, generatedAbout } = activeResult;
@@ -99,7 +95,6 @@ export default function LinkedInAnalyzerView({ resumeData, addToast }) {
         headline,
         skills: resumeSkills,
         resumeSummary: resumeData?.summary || '',
-        language: currentLang,
         signal: controller.signal,
       });
 

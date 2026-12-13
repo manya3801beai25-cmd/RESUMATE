@@ -70,7 +70,7 @@ Passionate about generative AI, computer vision, and applied ML. Let's connect t
 /**
  * Analyzes LinkedIn Profile inputs and returns Recruiter SEO metrics
  */
-export function analyzeLinkedInProfile({ headline = '', about = '', skills = '', targetRole = '', language = 'en', tone = 'professional' }) {
+export function analyzeLinkedInProfile({ headline = '', about = '', skills = '', targetRole = '', tone = 'professional' }) {
   const normHeadline = (headline || '').trim();
   const normAbout = (about || '').trim();
   const normSkills = (skills || '').trim();
@@ -196,41 +196,10 @@ export function analyzeLinkedInProfile({ headline = '', about = '', skills = '',
     }
   ];
 
-  // 5. Generate AI Enhanced Recruiter-Ready About Section (Adapts to tone and language)
+  // 5. Generate AI Enhanced Recruiter-Ready About Section (Adapts to tone)
   let generatedAbout = '';
-  if (language === 'hi') {
-    generatedAbout = `नमस्ते! मैं एक परिणाम-उन्मुख ${roleName} हूँ, जो आधुनिक वेब तकनीकों और स्केलेबल सॉफ्टवेयर आर्किटेक्चर के निर्माण में रुचि रखता हूँ।
-
-🚀 मुख्य तकनीकी विशेषज्ञता:
-• कोर भाषाएं एवं फ्रेमवर्क: ${userSkillList.join(', ') || 'React, JavaScript, Node.js, Python, SQL'}
-• डेटाबेस एवं टूल्स: PostgreSQL, Docker, AWS, Git, RESTful APIs
-• समस्या समाधान: डेटा स्ट्रक्चर्स, क्लीन कोड और एजाइल वर्कफ्लो
-
-💡 मेरी करियर उपलब्धियां:
-• स्केलेबल और रिस्पॉन्सिव वेब एप्लीकेशन्स का सफल निर्माण और डिप्लॉयमेंट।
-• आधुनिक कोडिंग मानकों का पालन करते हुए सिस्टम परफॉरमेंस में 30%+ का सुधार।
-• टीम के साथ मिलकर समय पर हाई-क्वालिटी फीचर्स डिलीवर करना।
-
-📫 आइए जुड़ें!
-मैं हमेशा नई तकनीकी चुनौतियों और रोमांचक करियर अवसरों के लिए उत्सुक हूँ।
-मुझसे लिंक्डइन पर सीधे कनेक्ट करें या ईमेल के माध्यम से संपर्क करें!`;
-  } else if (language === 'pa') {
-    generatedAbout = `ਸਤਿ ਸ਼੍ਰੀ ਅਕਾਲ! ਮੈਂ ਇੱਕ ਉਤਸ਼ਾਹੀ ${roleName} ਹਾਂ, ਜੋ ਆਧੁਨਿਕ ਤਕਨੀਕਾਂ ਨਾਲ ਮਜ਼ਬੂਤ ਅਤੇ ਤੇਜ਼ ਸਾਫਟਵੇਅਰ ਸਿਸਟਮ ਬਣਾਉਣ ਵਿੱਚ ਮਾਹਰ ਹਾਂ।
-
-🚀 ਮੁੱਖ ਤਕਨੀਕੀ ਹੁਨਰ:
-• ਫਰੇਮਵਰਕ ਅਤੇ ਭਾਸ਼ਾਵਾਂ: ${userSkillList.join(', ') || 'React, JavaScript, Node.js, Java, SQL'}
-• ਡਾਟਾਬੇਸ ਅਤੇ ਕਲਾਉਡ: Docker, PostgreSQL, REST APIs, Git, AWS
-• ਐਲਗੋਰਿਦਮ ਅਤੇ ਸਮੱਸਿਆ ਹੱਲ: Data Structures & Clean Architecture
-
-💡 ਪ੍ਰਾਪਤੀਆਂ ਅਤੇ ਪ੍ਰੋਜੈਕਟ:
-• ਉੱਚ ਪੱਧਰੀ ਰਿਸਪਾਂਸਿਵ ਵੈੱਬ ਐਪਲੀਕੇਸ਼ਨਾਂ ਤਿਆਰ ਅਤੇ ਲਾਂਚ ਕੀਤੀਆਂ।
-• ਟੀਮ ਨਾਲ ਮਿਲ ਕੇ ਬਿਹਤਰੀਨ ਫੀਚਰ ਸਮੇਂ ਸਿਰ ਮੁਕੰਮਲ ਕੀਤੇ।
-
-📫 ਆਓ ਜੁੜੀਏ!
-ਮੈਂ ਨਵੇਂ ਕਰੀਅਰ ਮੌਕਿਆਂ ਅਤੇ ਸਹਿਯੋਗ ਲਈ ਹਮੇਸ਼ਾ ਤਿਆਰ ਹਾਂ। ਮੇਰੇ ਨਾਲ ਲਿੰਕਡਇਨ 'ਤੇ ਸਿੱਧਾ ਸੰਪਰਕ ਕਰੋ!`;
-  } else {
-    if (tone === 'fresher') {
-      generatedAbout = `Hello! I am a passionate and driven ${roleName} eager to make an impact in software development.
+  if (tone === 'fresher') {
+    generatedAbout = `Hello! I am a passionate and driven ${roleName} eager to make an impact in software development.
 
 🎓 Background & Education:
 Passionate Computer Science graduate with solid fundamentals in Data Structures, Algorithms, and Modern Web Development.
@@ -245,8 +214,8 @@ Passionate Computer Science graduate with solid fundamentals in Data Structures,
 
 📫 Let's Connect:
 Actively seeking junior software engineer or frontend developer opportunities. Feel free to connect directly here on LinkedIn or drop a message!`;
-    } else if (tone === 'startup') {
-      generatedAbout = `I build fast, scalable, and resilient digital products as a ${roleName}.
+  } else if (tone === 'startup') {
+    generatedAbout = `I build fast, scalable, and resilient digital products as a ${roleName}.
 
 🛠️ What I Bring to the Table:
 • High velocity product execution with ${userSkillList.slice(0, 4).join(', ') || 'React, TypeScript, Node.js'}
@@ -258,9 +227,9 @@ Actively seeking junior software engineer or frontend developer opportunities. F
 • Championed clean code practices, automated CI/CD pipelines, and high test coverage.
 
 Let's build something extraordinary together. Send me a connection request or DM!`;
-    } else {
-      // Default: Professional / Corporate
-      generatedAbout = `I am a results-driven ${roleName} passionate about architecting scalable, high-performance web applications and resilient distributed systems.
+  } else {
+    // Default: Professional / Corporate
+    generatedAbout = `I am a results-driven ${roleName} passionate about architecting scalable, high-performance web applications and resilient distributed systems.
 
 🚀 Core Technical Arsenal:
 • Frontend & Architecture: ${userSkillList.slice(0, 4).join(', ') || 'React, TypeScript, Next.js, Tailwind CSS'}
@@ -274,7 +243,6 @@ Let's build something extraordinary together. Send me a connection request or DM
 
 📫 Let's Connect!
 I am actively seeking exciting opportunities to build transformative products. Feel free to connect directly here on LinkedIn or drop me an email!`;
-    }
   }
 
   return {

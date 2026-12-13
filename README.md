@@ -1,6 +1,6 @@
 # RESUMATE — AI-Powered ATS Resume Intelligence & Career Copilot
 
-An interactive React + Vite career platform built with React 18, React Router v7, Context API, Tailwind CSS, Vitest + React Testing Library, and Vercel Serverless Functions powered by the Google Gemini API.
+An interactive React + Vite career platform built with React 18, React Router v7, Tailwind CSS, Vitest + React Testing Library, and Vercel Serverless Functions powered by the Google Gemini API.
 
 ---
 
@@ -23,7 +23,7 @@ An interactive React + Vite career platform built with React 18, React Router v7
    - Includes loading, error + retry, `AbortController` cancellation, and local fallback questions (`INITIAL_INTERVIEW_QUESTIONS`).
 
 5. **LinkedIn Profile Analyzer & Optimizer (`/linkedin-analyzer`)**
-   - Instant recruiter SEO scoring and heuristic headline/About analysis, plus live **Gemini AI** optimization via `POST /api/optimize-linkedin` with multilingual About generation.
+   - Instant recruiter SEO scoring and heuristic headline/About analysis, plus live **Gemini AI** optimization via `POST /api/optimize-linkedin`.
 
 6. **Job Application Tracker (`/tracker`)**
    - Track applications across `Applied`, `Interview`, `Offered`, and `Rejected` stages with KPI summary cards, quick inline add, full edit modal, status filters, search, and `localStorage` persistence.
@@ -34,14 +34,11 @@ An interactive React + Vite career platform built with React 18, React Router v7
 8. **Help Desk & Protected Account Dashboard (`/help-desk`, `/account`)**
    - Searchable FAQ accordion (`/help-desk`) and a protected member profile + ATS scan history dashboard (`/account` guarded by `ProtectedRoute`).
 
-9. **Multilingual Support (`en`, `hi`, `pa`)**
-   - Global language switching via `LanguageContext` (`English`, `हिन्दी`, `ਪੰਜਾਬੀ`) persisted in `localStorage`.
-
 ---
 
 ## Tech Stack & Architecture
 
-- **Frontend:** React 18 (functional components, `useState`, `useEffect`, `useRef`, `useMemo`, `useCallback`), custom hooks (`useLocalStorage`, `useTitle`), `LanguageContext`, Tailwind CSS, Lucide React, Canvas Confetti.
+- **Frontend:** React 18 (functional components, `useState`, `useEffect`, `useRef`, `useMemo`, `useCallback`), custom hooks (`useLocalStorage`, `useTitle`), Tailwind CSS, Lucide React, Canvas Confetti.
 - **Routing & Optimization:** React Router v7 with dynamic parameters (`/builder/:templateId`, `/scanner/:presetId`), `<ProtectedRoute>`, 404 fallback, and route-level code splitting (`React.lazy` + `Suspense`).
 - **REST API Integration:** Vercel Serverless Functions in `api/` (`@google/genai` SDK) proxied locally in Vite dev/preview via `vite.config.js`, keeping `GEMINI_API_KEY` server-side.
 - **Validation & Persistence:** Reusable input validation helpers (`src/utils/validation.js`) and client-side `localStorage` persistence for resume, applications, roadmap progress, and scan history.
@@ -143,7 +140,6 @@ RESUMATE_COMPLETE_PROJECT/
     │       └── ResumeBuilderView.jsx
     ├── context/
     │   ├── AuthContext.jsx
-    │   ├── LanguageContext.jsx
     │   └── ResumeContext.jsx
     ├── hooks/
     │   ├── useLocalStorage.js
@@ -162,6 +158,5 @@ RESUMATE_COMPLETE_PROJECT/
         ├── jobMatchingEngine.js
         ├── linkedinEngine.js
         ├── roadmapData.js
-        ├── translations.js
         └── validation.js
 ```

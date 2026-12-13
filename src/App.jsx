@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import { Routes, Route, useNavigate, Navigate } from 'react-router-dom';
-import { LanguageProvider, useLanguage } from './context/LanguageContext';
 
 // UI Components
 import Navbar from './components/common/Navbar';
@@ -51,7 +50,6 @@ function RouteLoadingFallback() {
 
 function AppContent() {
   const navigate = useNavigate();
-  const { t } = useLanguage();
 
   // 1. Custom Hooks for persistent state (Lectures 19-24: Browser storage & JSON)
   const [user, setUser] = useLocalStorage('resumate_user', INITIAL_USER);
@@ -371,9 +369,5 @@ function AppContent() {
 }
 
 export default function App() {
-  return (
-    <LanguageProvider>
-      <AppContent />
-    </LanguageProvider>
-  );
+  return <AppContent />;
 }

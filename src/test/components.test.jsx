@@ -3,7 +3,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { LanguageProvider } from '../context/LanguageContext';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 import AuthModal from '../components/common/AuthModal';
 import ApplicationTrackerView from '../components/views/ApplicationTrackerView';
@@ -74,11 +73,7 @@ describe('ApplicationTrackerView', () => {
     const user = userEvent.setup();
     const addToast = vi.fn();
 
-    render(
-      <LanguageProvider>
-        <ApplicationTrackerView addToast={addToast} />
-      </LanguageProvider>
-    );
+    render(<ApplicationTrackerView addToast={addToast} />);
 
     await user.click(screen.getByRole('button', { name: /quick add/i }));
     expect(screen.getByRole('alert')).toHaveTextContent('Company name is required.');
@@ -110,11 +105,7 @@ describe('CoverLetterView AI Integration & Validation', () => {
       }),
     });
 
-    render(
-      <LanguageProvider>
-        <CoverLetterView resumeData={INITIAL_RESUME} addToast={addToast} />
-      </LanguageProvider>
-    );
+    render(<CoverLetterView resumeData={INITIAL_RESUME} addToast={addToast} />);
 
     await user.click(screen.getByRole('button', { name: /generate with gemini ai/i }));
 

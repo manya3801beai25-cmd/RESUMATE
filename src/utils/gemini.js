@@ -202,7 +202,6 @@ export async function optimizeLinkedInWithAi({
   headline,
   skills,
   resumeSummary = '',
-  language = 'en',
   signal,
 }) {
   if (!targetRole?.trim()) {
@@ -216,7 +215,6 @@ export async function optimizeLinkedInWithAi({
       headline: headline || '',
       skills: Array.isArray(skills) ? skills : [],
       resumeSummary,
-      language,
     },
     {
       signal,

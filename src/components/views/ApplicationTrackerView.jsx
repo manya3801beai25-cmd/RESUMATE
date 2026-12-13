@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useLanguage } from '../../context/LanguageContext';
 import { validateApplicationForm } from '../../utils/validation';
 import { 
   ClipboardList, 
@@ -98,8 +97,6 @@ const STATUS_CONFIG = {
 };
 
 export default function ApplicationTrackerView({ addToast }) {
-  const { t } = useLanguage();
-
   // 1. Applications State with localStorage
   const [applications, setApplications] = useState(() => {
     try {
