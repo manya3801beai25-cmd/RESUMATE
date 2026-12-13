@@ -1,6 +1,6 @@
 # RESUMATE — AI-Powered ATS Resume Intelligence & Career Copilot
 
-An interactive React + Vite career platform built with React 18, React Router v7, Tailwind CSS, Vitest + React Testing Library, and Vercel Serverless Functions powered by the Google Gemini API.
+An interactive React + Vite career platform built with React 18, React Router v7, Tailwind CSS, Vitest + React Testing Library, and API endpoints powered by the Google Gemini API.
 
 ---
 
@@ -40,7 +40,7 @@ An interactive React + Vite career platform built with React 18, React Router v7
 
 - **Frontend:** React 18 (functional components, `useState`, `useEffect`, `useRef`, `useMemo`, `useCallback`), custom hooks (`useLocalStorage`, `useTitle`), Tailwind CSS, Lucide React, Canvas Confetti.
 - **Routing & Optimization:** React Router v7 with dynamic parameters (`/builder/:templateId`, `/scanner/:presetId`), `<ProtectedRoute>`, 404 fallback, and route-level code splitting (`React.lazy` + `Suspense`).
-- **REST API Integration:** Vercel Serverless Functions in `api/` (`@google/genai` SDK) proxied locally in Vite dev/preview via `vite.config.js`, keeping `GEMINI_API_KEY` server-side.
+- **REST API Integration:** Local API handlers in `api/` (`@google/genai` SDK) served in Vite dev/preview via `vite.config.js`, keeping `GEMINI_API_KEY` server-side.
 - **Validation & Persistence:** Reusable input validation helpers (`src/utils/validation.js`) and client-side `localStorage` persistence for resume, applications, roadmap progress, and scan history.
 - **Testing:** Vitest + React Testing Library + `jsdom` (`src/test/engines.test.js`, `src/test/components.test.jsx`).
 
@@ -85,14 +85,6 @@ Outputs optimized production bundles and lazy-loaded route chunks into `dist/`.
 
 ---
 
-## Deployment (Vercel)
-
-1. Import the GitHub repository into Vercel (set **Root Directory** to `RESUMATE_COMPLETE_PROJECT` if deploying from the outer folder).
-2. Add `GEMINI_API_KEY` (and optional `GEMINI_MODEL`) under **Project Settings → Environment Variables**.
-3. Deploy — `vercel.json` builds `dist/` via `npm run build`, serves `api/*.js` as serverless endpoints, and rewrites SPA routes to `/index.html`.
-
----
-
 ## Project Structure
 
 ```text
@@ -102,7 +94,6 @@ RESUMATE_COMPLETE_PROJECT/
 ├── package.json
 ├── postcss.config.js
 ├── tailwind.config.js
-├── vercel.json
 ├── vite.config.js
 ├── vitest.config.js
 ├── README.md
