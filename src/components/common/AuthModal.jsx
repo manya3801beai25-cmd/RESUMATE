@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Sparkles, User, Mail, Shield, CheckCircle2, Zap } from 'lucide-react';
+import { validateAuthForm } from '../../utils/validation';
 
 /**
  * AuthModal Component
@@ -13,22 +14,30 @@ export default function AuthModal({
   onSaveUser, 
   onGuestLogin 
 }) {
-  // useState hooks for input fields
+  // useState hooks for input fields & validation errors
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [errors, setErrors] = useState({});
 
-  // Keep input fields updated when user prop changes
+  // Keep input fields updated when user prop or modal visibility changes
   useEffect(() => {
     setName(user?.name || '');
     setEmail(user?.email || '');
-  }, [user]);
+    setErrors({});
+  }, [user, isOpen]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const result = validateAuthForm({ name, email });
+    if (!result.isValid) {
+      setErrors(result.errors);
+      return;
+    }
+
     if (onSaveUser) {
-      onSaveUser(name, email);
+      onSaveUser(name.trim(), email.trim());
     }
     if (onClose) {
       onClose();
@@ -77,33 +86,57 @@ export default function AuthModal({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Your Full Name</label>
+            <label htmlFor="auth-full-name" className="block text-xs font-medium text-slate-300 mb-1">Your Full Name</label>
             <div className="relative">
               <User className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
               <input
+                id="auth-full-name"
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
+                }}
+                aria-invalid={Boolean(errors.name)}
                 placeholder="e.g. Alex Rivera"
-                className="w-full pl-9 pr-3 py-2 rounded-xl glass-input text-xs font-medium focus:ring-1 focus:ring-cyan-400"
+                className={`w-full pl-9 pr-3 py-2 rounded-xl glass-input text-xs font-medium focus:ring-1 ${
+                  errors.name ? 'border-rose-500/70 focus:ring-rose-400' : 'focus:ring-cyan-400'
+                }`}
               />
             </div>
+            {errors.name && (
+              <p role="alert" className="mt-1 text-[11px] text-rose-400">
+                {errors.name}
+              </p>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Email Address</label>
+            <label htmlFor="auth-email" className="block text-xs font-medium text-slate-300 mb-1">Email Address</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
               <input
+                id="auth-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+                }}
+                aria-invalid={Boolean(errors.email)}
                 placeholder="alex.rivera@email.com"
-                className="w-full pl-9 pr-3 py-2 rounded-xl glass-input text-xs font-medium focus:ring-1 focus:ring-cyan-400"
+                className={`w-full pl-9 pr-3 py-2 rounded-xl glass-input text-xs font-medium focus:ring-1 ${
+                  errors.email ? 'border-rose-500/70 focus:ring-rose-400' : 'focus:ring-cyan-400'
+                }`}
               />
             </div>
+            {errors.email && (
+              <p role="alert" className="mt-1 text-[11px] text-rose-400">
+                {errors.email}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2 pt-2">

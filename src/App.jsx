@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import { Routes, Route, useNavigate, Navigate } from 'react-router-dom';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 
@@ -8,18 +8,18 @@ import AuthModal from './components/common/AuthModal';
 import ToastContainer from './components/common/Toast';
 import ProtectedRoute from './components/common/ProtectedRoute';
 
-// View Pages
-import LandingPageView from './components/views/LandingPageView';
-import ApplicationTrackerView from './components/views/ApplicationTrackerView';
-import InterviewPrepView from './components/views/InterviewPrepView';
-import CareerRoadmapView from './components/views/CareerRoadmapView';
-import LinkedInAnalyzerView from './components/views/LinkedInAnalyzerView';
-import ResumeBuilderView from './components/views/ResumeBuilderView';
-import AtsScannerView from './components/views/AtsScannerView';
-import CoverLetterView from './components/views/CoverLetterView';
-import CustomerSupportView from './components/views/CustomerSupportView';
-import AccountView from './components/views/AccountView';
-import NotFoundView from './components/views/NotFoundView';
+// Lazy-loaded View Pages for Route-Level Code Splitting
+const LandingPageView = lazy(() => import('./components/views/LandingPageView'));
+const ApplicationTrackerView = lazy(() => import('./components/views/ApplicationTrackerView'));
+const InterviewPrepView = lazy(() => import('./components/views/InterviewPrepView'));
+const CareerRoadmapView = lazy(() => import('./components/views/CareerRoadmapView'));
+const LinkedInAnalyzerView = lazy(() => import('./components/views/LinkedInAnalyzerView'));
+const ResumeBuilderView = lazy(() => import('./components/views/ResumeBuilderView'));
+const AtsScannerView = lazy(() => import('./components/views/AtsScannerView'));
+const CoverLetterView = lazy(() => import('./components/views/CoverLetterView'));
+const CustomerSupportView = lazy(() => import('./components/views/CustomerSupportView'));
+const AccountView = lazy(() => import('./components/views/AccountView'));
+const NotFoundView = lazy(() => import('./components/views/NotFoundView'));
 
 // Custom Hooks & Helper Utilities (Lectures 31-42)
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -30,7 +30,24 @@ import {
   INITIAL_SCAN_HISTORY 
 } from './utils/initialData';
 
-import { Cpu, Heart, Sparkles, Globe } from 'lucide-react';
+import { Cpu, Loader2 } from 'lucide-react';
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="min-h-[60vh] flex flex-col items-center justify-center gap-3 px-4"
+    >
+      <div className="w-11 h-11 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center shadow-glow-cyan">
+        <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+      </div>
+      <p className="text-xs font-mono text-slate-400 tracking-wider uppercase">
+        Loading workspace module...
+      </p>
+    </div>
+  );
+}
 
 function AppContent() {
   const navigate = useNavigate();
@@ -143,6 +160,7 @@ function AppContent() {
 
       {/* Main React Router View Switcher (Lectures 37-48) */}
       <main className="flex-1 relative z-10">
+        <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           {/* Home Landing Page */}
           <Route 
@@ -280,7 +298,7 @@ function AppContent() {
           <Route path="/faq" element={<Navigate to="/help-desk" replace />} />
 
           {/* Protected Account Route */}
-          <Route element={<ProtectedRoute isAllowed={!user.isGuest} redirectPath="/" />}>
+          <Route element={<ProtectedRoute isAllowed={Boolean(user && !user.isGuest)} redirectPath="/" />}>
             <Route 
               path="/account" 
               element={
@@ -295,6 +313,7 @@ function AppContent() {
           {/* 404 Catch-All Route */}
           <Route path="*" element={<NotFoundView />} />
         </Routes>
+        </Suspense>
       </main>
 
       {/* User Profile Auth Modal */}

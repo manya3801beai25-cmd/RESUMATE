@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import { validateApplicationForm } from '../../utils/validation';
 import { 
   ClipboardList, 
   Plus, 
@@ -122,6 +123,7 @@ export default function ApplicationTrackerView({ addToast }) {
   const [quickCompany, setQuickCompany] = useState('');
   const [quickRole, setQuickRole] = useState('');
   const [quickStatus, setQuickStatus] = useState('Applied');
+  const [quickErrors, setQuickErrors] = useState({});
 
   // Modal State for full edit/add
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -133,12 +135,15 @@ export default function ApplicationTrackerView({ addToast }) {
   const [modalStatus, setModalStatus] = useState('Applied');
   const [modalNotes, setModalNotes] = useState('');
   const [modalDate, setModalDate] = useState(new Date().toISOString().split('T')[0]);
+  const [modalErrors, setModalErrors] = useState({});
 
   // 1-Click Fast Inline Add
   const handleFastAdd = (e) => {
     e.preventDefault();
-    if (!quickCompany.trim() || !quickRole.trim()) {
-      if (addToast) addToast('Please enter both Company and Role name', 'error');
+    const validation = validateApplicationForm({ company: quickCompany, role: quickRole });
+    if (!validation.isValid) {
+      setQuickErrors(validation.errors);
+      if (addToast) addToast('Please fix the highlighted fields before adding.', 'error');
       return;
     }
 
@@ -156,6 +161,7 @@ export default function ApplicationTrackerView({ addToast }) {
     setApplications(prev => [newApp, ...prev]);
     setQuickCompany('');
     setQuickRole('');
+    setQuickErrors({});
     if (addToast) addToast(`Added "${newApp.company}" to pipeline!`, 'success');
   };
 
@@ -183,6 +189,7 @@ export default function ApplicationTrackerView({ addToast }) {
     setModalStatus(app.status || 'Applied');
     setModalNotes(app.notes || '');
     setModalDate(app.date || new Date().toISOString().split('T')[0]);
+    setModalErrors({});
     setIsModalOpen(true);
   };
 
@@ -195,14 +202,20 @@ export default function ApplicationTrackerView({ addToast }) {
     setModalStatus('Applied');
     setModalNotes('');
     setModalDate(new Date().toISOString().split('T')[0]);
+    setModalErrors({});
     setIsModalOpen(true);
   };
 
   // Save Modal
   const handleSaveModal = (e) => {
     e.preventDefault();
-    if (!modalCompany.trim() || !modalRole.trim()) {
-      if (addToast) addToast('Company and Role are required', 'error');
+    const validation = validateApplicationForm(
+      { company: modalCompany, role: modalRole, date: modalDate },
+      { requireDate: true }
+    );
+    if (!validation.isValid) {
+      setModalErrors(validation.errors);
+      if (addToast) addToast('Please fix the highlighted required fields.', 'error');
       return;
     }
 
@@ -333,8 +346,10 @@ export default function ApplicationTrackerView({ addToast }) {
       {/* 3. Fast Inline Quick-Add Bar */}
       <form 
         onSubmit={handleFastAdd}
-        className="p-4 rounded-2xl bg-gradient-to-r from-[#0c1426] via-[#090f1d] to-[#0c1426] border border-cyan-500/30 shadow-xl flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+        noValidate
+        className="p-4 rounded-2xl bg-gradient-to-r from-[#0c1426] via-[#090f1d] to-[#0c1426] border border-cyan-500/30 shadow-xl space-y-2"
       >
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div className="flex items-center gap-2 text-cyan-400 font-bold text-xs uppercase tracking-wider font-mono flex-shrink-0">
           <Sparkles className="w-4 h-4" />
           <span>Fast Add:</span>
@@ -345,9 +360,15 @@ export default function ApplicationTrackerView({ addToast }) {
           <input
             type="text"
             value={quickCompany}
-            onChange={(e) => setQuickCompany(e.target.value)}
+            onChange={(e) => {
+              setQuickCompany(e.target.value);
+              if (quickErrors.company) setQuickErrors((prev) => ({ ...prev, company: '' }));
+            }}
+            aria-invalid={Boolean(quickErrors.company)}
             placeholder="Company (e.g. Google, Atlassian)"
-            className="w-full pl-9 pr-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+            className={`w-full pl-9 pr-3 py-2 rounded-xl bg-black/50 border text-xs text-white placeholder-slate-500 focus:outline-none ${
+              quickErrors.company ? 'border-rose-500/70 focus:border-rose-400' : 'border-white/10 focus:border-cyan-500'
+            }`}
           />
         </div>
 
@@ -355,9 +376,15 @@ export default function ApplicationTrackerView({ addToast }) {
           <input
             type="text"
             value={quickRole}
-            onChange={(e) => setQuickRole(e.target.value)}
+            onChange={(e) => {
+              setQuickRole(e.target.value);
+              if (quickErrors.role) setQuickErrors((prev) => ({ ...prev, role: '' }));
+            }}
+            aria-invalid={Boolean(quickErrors.role)}
             placeholder="Role (e.g. Frontend Engineer)"
-            className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+            className={`w-full px-3 py-2 rounded-xl bg-black/50 border text-xs text-white placeholder-slate-500 focus:outline-none ${
+              quickErrors.role ? 'border-rose-500/70 focus:border-rose-400' : 'border-white/10 focus:border-cyan-500'
+            }`}
           />
         </div>
 
@@ -379,6 +406,12 @@ export default function ApplicationTrackerView({ addToast }) {
           <Plus className="w-3.5 h-3.5" />
           <span>Quick Add</span>
         </button>
+        </div>
+        {(quickErrors.company || quickErrors.role) && (
+          <p role="alert" className="text-[11px] text-rose-400 font-medium">
+            {[quickErrors.company, quickErrors.role].filter(Boolean).join(' ')}
+          </p>
+        )}
       </form>
 
       {/* 4. Controls: Filter Pills & Search */}
@@ -546,7 +579,7 @@ export default function ApplicationTrackerView({ addToast }) {
               </button>
             </div>
 
-            <form onSubmit={handleSaveModal} className="space-y-3.5">
+            <form onSubmit={handleSaveModal} noValidate className="space-y-3.5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
@@ -555,10 +588,19 @@ export default function ApplicationTrackerView({ addToast }) {
                   <input
                     type="text"
                     value={modalCompany}
-                    onChange={(e) => setModalCompany(e.target.value)}
+                    onChange={(e) => {
+                      setModalCompany(e.target.value);
+                      if (modalErrors.company) setModalErrors((prev) => ({ ...prev, company: '' }));
+                    }}
+                    aria-invalid={Boolean(modalErrors.company)}
                     placeholder="e.g. Google"
-                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                    className={`w-full px-3 py-2 rounded-xl bg-black/50 border text-xs text-white focus:outline-none ${
+                      modalErrors.company ? 'border-rose-500/70 focus:border-rose-400' : 'border-white/10 focus:border-cyan-500'
+                    }`}
                   />
+                  {modalErrors.company && (
+                    <p role="alert" className="text-[11px] text-rose-400">{modalErrors.company}</p>
+                  )}
                 </div>
 
                 <div className="space-y-1">
@@ -568,10 +610,19 @@ export default function ApplicationTrackerView({ addToast }) {
                   <input
                     type="text"
                     value={modalRole}
-                    onChange={(e) => setModalRole(e.target.value)}
+                    onChange={(e) => {
+                      setModalRole(e.target.value);
+                      if (modalErrors.role) setModalErrors((prev) => ({ ...prev, role: '' }));
+                    }}
+                    aria-invalid={Boolean(modalErrors.role)}
                     placeholder="e.g. SDE-2 Frontend"
-                    className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                    className={`w-full px-3 py-2 rounded-xl bg-black/50 border text-xs text-white focus:outline-none ${
+                      modalErrors.role ? 'border-rose-500/70 focus:border-rose-400' : 'border-white/10 focus:border-cyan-500'
+                    }`}
                   />
+                  {modalErrors.role && (
+                    <p role="alert" className="text-[11px] text-rose-400">{modalErrors.role}</p>
+                  )}
                 </div>
               </div>
 
@@ -626,9 +677,18 @@ export default function ApplicationTrackerView({ addToast }) {
                 <input
                   type="date"
                   value={modalDate}
-                  onChange={(e) => setModalDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  onChange={(e) => {
+                    setModalDate(e.target.value);
+                    if (modalErrors.date) setModalErrors((prev) => ({ ...prev, date: '' }));
+                  }}
+                  aria-invalid={Boolean(modalErrors.date)}
+                  className={`w-full px-3 py-2 rounded-xl bg-black/50 border text-xs text-white focus:outline-none ${
+                    modalErrors.date ? 'border-rose-500/70 focus:border-rose-400' : 'border-white/10 focus:border-cyan-500'
+                  }`}
                 />
+                {modalErrors.date && (
+                  <p role="alert" className="text-[11px] text-rose-400">{modalErrors.date}</p>
+                )}
               </div>
 
               <div className="space-y-1">
