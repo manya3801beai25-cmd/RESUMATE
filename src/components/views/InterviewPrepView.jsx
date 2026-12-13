@@ -3,6 +3,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { extractKeywords } from '../../utils/atsEngine';
 import { extractSkillsFromResume, SAMPLE_TECH_JOBS } from '../../utils/jobMatchingEngine';
 import { generateInterviewQuestions } from '../../utils/gemini';
+import { INITIAL_INTERVIEW_QUESTIONS } from '../../utils/initialData';
 import {
   GraduationCap,
   Search,
@@ -27,6 +28,37 @@ import {
   SlidersHorizontal,
   Tag
 } from 'lucide-react';
+
+const SAVED_QUESTIONS_STORAGE_KEY = 'resumate_ai_interview_questions';
+
+function readSavedQuestionsFromStorage() {
+  try {
+    const saved = localStorage.getItem(SAVED_QUESTIONS_STORAGE_KEY);
+    const parsed = saved ? JSON.parse(saved) : [];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed;
+    }
+  } catch {}
+  return INITIAL_INTERVIEW_QUESTIONS;
+}
+
+function isApiLimitError(error) {
+  if (error?.status === 429 || error?.status === 503) return true;
+  const message = typeof error?.message === 'string' ? error?.message : '';
+  return /rate limit|quota|resource_exhausted|429|too many requests|api limit|high demand|overloaded/i.test(
+    message
+  );
+}
+
+function getDifficultyBadgeClass(difficulty) {
+  if (difficulty === 'Easy') {
+    return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
+  }
+  if (difficulty === 'Medium') {
+    return 'text-amber-400 bg-amber-500/10 border-amber-500/30';
+  }
+  return 'text-purple-400 bg-purple-500/10 border-purple-500/30';
+}
 
 const EXPERIENCE_LEVELS = [
   'Entry-Level (0-1 years)',
@@ -91,18 +123,11 @@ export default function InterviewPrepView({ resumeData, plainTextResume = '', ad
   }, [activeResumeText, customResumeText, resumeData]);
 
   // 2. AI-Generated Questions & Request State
-  const [questions, setQuestions] = useState(() => {
-    try {
-      const saved = localStorage.getItem('resumate_ai_interview_questions');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  const [questions, setQuestions] = useState(() => readSavedQuestionsFromStorage());
   const [lastMeta, setLastMeta] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [isLimitError, setIsLimitError] = useState(false);
 
   // 3. Filter & Search State
   const [searchQuery, setSearchQuery] = useState('');
@@ -137,7 +162,7 @@ export default function InterviewPrepView({ resumeData, plainTextResume = '', ad
   // Sync to LocalStorage
   useEffect(() => {
     try {
-      localStorage.setItem('resumate_ai_interview_questions', JSON.stringify(questions));
+      localStorage.setItem(SAVED_QUESTIONS_STORAGE_KEY, JSON.stringify(questions));
     } catch {}
   }, [questions]);
 
@@ -218,6 +243,7 @@ export default function InterviewPrepView({ resumeData, plainTextResume = '', ad
 
     setIsLoading(true);
     setErrorMessage('');
+    setIsLimitError(false);
 
     try {
       const previousQuestions = isRegenerate ? questions.map((q) => q.question) : [];
@@ -251,6 +277,15 @@ export default function InterviewPrepView({ resumeData, plainTextResume = '', ad
       const msg = error?.message || 'Failed to generate interview questions with Gemini.';
       setErrorMessage(msg);
       if (addToast) addToast(msg, 'error');
+
+      const storedQuestions = readSavedQuestionsFromStorage();
+      if (isApiLimitError(error) || storedQuestions.length > 0) {
+        setIsLimitError(true);
+        setQuestions(storedQuestions);
+        setSelectedCategory('all');
+        setSelectedDifficulty('all');
+        setSearchQuery('');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -597,7 +632,16 @@ export default function InterviewPrepView({ resumeData, plainTextResume = '', ad
         >
           <div className="flex items-start gap-2.5 text-rose-200 text-xs sm:text-sm">
             <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
-            <span>{errorMessage}</span>
+            <div className="space-y-0.5">
+              <span>{errorMessage}</span>
+              {isLimitError && (
+                <p className="text-[11px] text-amber-300/90">
+                  {questions.length > 0
+                    ? 'These are previously stored questions from local storage.'
+                    : 'No previously stored questions found in local storage.'}
+                </p>
+              )}
+            </div>
           </div>
           <button
             type="button"
@@ -717,10 +761,18 @@ export default function InterviewPrepView({ resumeData, plainTextResume = '', ad
         </div>
       ) : (
         <div className="space-y-4">
-          {lastMeta?.jobRole && (
+          {(isLimitError || lastMeta?.jobRole) && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] font-mono text-slate-400">
               <span>
-                Showing AI-generated set for <strong className="text-emerald-300">{lastMeta.jobRole}</strong> ({lastMeta.experienceLevel})
+                {isLimitError ? (
+                  <span className="text-amber-300 font-semibold">
+                    These are previously stored questions from local storage
+                  </span>
+                ) : (
+                  <>
+                    Showing AI-generated set for <strong className="text-emerald-300">{lastMeta.jobRole}</strong> ({lastMeta.experienceLevel})
+                  </>
+                )}
               </span>
               <span>{filteredQuestions.length} of {questions.length} shown</span>
             </div>
@@ -731,12 +783,7 @@ export default function InterviewPrepView({ resumeData, plainTextResume = '', ad
             const isPracticed = practicedIds.includes(q.id);
             const isSaved = savedIds.includes(q.id);
 
-            const difficultyColor =
-              q.difficulty === 'Easy'
-                ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
-                : q.difficulty === 'Medium'
-                  ? 'text-amber-400 bg-amber-500/10 border-amber-500/30'
-                  : 'text-purple-400 bg-purple-500/10 border-purple-500/30';
+            const difficultyColor = getDifficultyBadgeClass(q.difficulty);
 
             return (
               <div

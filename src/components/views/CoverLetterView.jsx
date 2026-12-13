@@ -1,12 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Mail, 
   Copy, 
   Check, 
-  Download
+  Download,
+  Sparkles,
+  Loader2,
+  AlertCircle,
+  RefreshCw
 } from 'lucide-react';
 import GlassCard from '../common/GlassCard';
 import { generateCoverLetter, TONE_STYLES } from '../../utils/coverLetterEngine';
+import { extractSkillsFromResume } from '../../utils/jobMatchingEngine';
+import { validateRequiredText } from '../../utils/validation';
+import { generateAiCoverLetter } from '../../utils/gemini';
 
 /**
  * CoverLetterView Component
@@ -27,6 +34,35 @@ export default function CoverLetterView({ resumeData = {}, addToast }) {
   
   const [generatedLetter, setGeneratedLetter] = useState('');
   const [copied, setCopied] = useState(false);
+  const [isAiGenerated, setIsAiGenerated] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [aiMeta, setAiMeta] = useState(null);
+  const abortControllerRef = useRef(null);
+
+  const resumeSkills = useMemo(() => extractSkillsFromResume(resumeData), [resumeData]);
+
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
+
+  const fieldErrors = useMemo(() => {
+    const errors = {};
+    const companyError = validateRequiredText(companyName, 'Target company', 2);
+    const roleError = validateRequiredText(targetRole, 'Target job title', 2);
+    const achievementError = validateRequiredText(keyAchievement, 'Highlight achievement', 10);
+
+    if (companyError) errors.companyName = companyError;
+    if (roleError) errors.targetRole = roleError;
+    if (achievementError) errors.keyAchievement = achievementError;
+    return errors;
+  }, [companyName, targetRole, keyAchievement]);
+
+  const hasValidationErrors = Object.keys(fieldErrors).length > 0;
 
   // Sync inputs if resumeData changes
   useEffect(() => {
@@ -38,8 +74,9 @@ export default function CoverLetterView({ resumeData = {}, addToast }) {
     }
   }, [resumeData]);
 
-  // useEffect hook to re-generate cover letter when inputs change
+  // useEffect hook to re-generate template preview when inputs change (unless currently viewing an AI-generated draft)
   useEffect(() => {
+    if (isAiGenerated) return;
     const res = generateCoverLetter({
       candidateName,
       candidateEmail,
@@ -47,15 +84,73 @@ export default function CoverLetterView({ resumeData = {}, addToast }) {
       targetRole,
       companyName,
       hiringManager,
-      keySkills: ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'AWS'],
+      keySkills: resumeSkills,
       yearsOfExperience,
       keyAchievement,
       tone: selectedTone
     });
     setGeneratedLetter(res.fullLetter);
-  }, [candidateName, candidateEmail, candidatePhone, targetRole, companyName, hiringManager, yearsOfExperience, keyAchievement, selectedTone]);
+  }, [candidateName, candidateEmail, candidatePhone, targetRole, companyName, hiringManager, yearsOfExperience, keyAchievement, selectedTone, resumeSkills, isAiGenerated]);
+
+  const handleGenerateWithAi = async () => {
+    if (hasValidationErrors) {
+      if (addToast) addToast('Please fill in all required opportunity details first.', 'error');
+      return;
+    }
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setIsGenerating(true);
+    setAiError('');
+
+    try {
+      const result = await generateAiCoverLetter({
+        candidateName,
+        candidateEmail,
+        candidatePhone,
+        targetRole,
+        companyName,
+        hiringManager,
+        keySkills: resumeSkills,
+        yearsOfExperience,
+        keyAchievement,
+        tone: selectedTone,
+        resumeSummary: resumeData?.summary || '',
+        signal: controller.signal,
+      });
+
+      setGeneratedLetter(result.fullLetter);
+      setIsAiGenerated(true);
+      setAiMeta({
+        model: result.meta?.model || 'Gemini AI',
+        keyHighlights: result.keyHighlights || [],
+      });
+      if (addToast) addToast('Tailored AI cover letter generated!', 'success');
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      const message = err?.message || 'Failed to generate AI cover letter.';
+      setAiError(message);
+      if (addToast) addToast(message, 'error');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleResetToTemplate = () => {
+    setIsAiGenerated(false);
+    setAiMeta(null);
+    setAiError('');
+  };
 
   const handleCopy = () => {
+    if (hasValidationErrors) {
+      if (addToast) addToast('Please fill in all required opportunity details first.', 'error');
+      return;
+    }
     navigator.clipboard.writeText(generatedLetter);
     setCopied(true);
     if (addToast) addToast('Cover letter copied to clipboard!', 'success');
@@ -63,12 +158,17 @@ export default function CoverLetterView({ resumeData = {}, addToast }) {
   };
 
   const handleDownloadTxt = () => {
+    if (hasValidationErrors) {
+      if (addToast) addToast('Please fill in all required opportunity details first.', 'error');
+      return;
+    }
     const blob = new Blob([generatedLetter], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Cover_Letter_${companyName.replace(/\s+/g, '_')}.txt`;
+    link.download = `Cover_Letter_${companyName.trim().replace(/\s+/g, '_')}.txt`;
     link.click();
+    URL.revokeObjectURL(url);
     if (addToast) addToast('Downloaded as text file!', 'success');
   };
 
@@ -91,7 +191,17 @@ export default function CoverLetterView({ resumeData = {}, addToast }) {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleGenerateWithAi}
+            disabled={isGenerating}
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-60 text-slate-950 font-bold text-xs shadow-glow-cyan flex items-center gap-1.5 transition-all cursor-pointer"
+          >
+            {isGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {isGenerating ? 'Generating AI Letter...' : 'Generate with Gemini AI'}
+          </button>
+
           <button
             onClick={handleCopy}
             className="px-4 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-violet-600 hover:from-pink-400 hover:to-violet-500 text-white font-bold text-xs shadow-glow-pink flex items-center gap-1.5 transition-all cursor-pointer"
@@ -147,22 +257,34 @@ export default function CoverLetterView({ resumeData = {}, addToast }) {
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Target Company</label>
+                <label className="block text-[11px] font-medium text-slate-300 mb-1">Target Company *</label>
                 <input
                   type="text"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg glass-input text-xs"
+                  aria-invalid={Boolean(fieldErrors.companyName)}
+                  className={`w-full px-3 py-1.5 rounded-lg glass-input text-xs ${
+                    fieldErrors.companyName ? 'border-rose-500/70' : ''
+                  }`}
                 />
+                {fieldErrors.companyName && (
+                  <p role="alert" className="mt-1 text-[10px] text-rose-400">{fieldErrors.companyName}</p>
+                )}
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">Target Job Title</label>
+                <label className="block text-[11px] font-medium text-slate-300 mb-1">Target Job Title *</label>
                 <input
                   type="text"
                   value={targetRole}
                   onChange={(e) => setTargetRole(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg glass-input text-xs"
+                  aria-invalid={Boolean(fieldErrors.targetRole)}
+                  className={`w-full px-3 py-1.5 rounded-lg glass-input text-xs ${
+                    fieldErrors.targetRole ? 'border-rose-500/70' : ''
+                  }`}
                 />
+                {fieldErrors.targetRole && (
+                  <p role="alert" className="mt-1 text-[10px] text-rose-400">{fieldErrors.targetRole}</p>
+                )}
               </div>
             </div>
 
@@ -188,15 +310,62 @@ export default function CoverLetterView({ resumeData = {}, addToast }) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-slate-300 mb-1">Highlight Achievement</label>
+              <label className="block text-[11px] font-medium text-slate-300 mb-1">Highlight Achievement *</label>
               <textarea
                 rows={3}
                 value={keyAchievement}
                 onChange={(e) => setKeyAchievement(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.keyAchievement)}
                 placeholder="Detail your most impressive project, scale, or metrics..."
-                className="w-full p-2.5 rounded-lg glass-input text-xs font-sans text-slate-200 resize-y"
+                className={`w-full p-2.5 rounded-lg glass-input text-xs font-sans text-slate-200 resize-y ${
+                  fieldErrors.keyAchievement ? 'border-rose-500/70' : ''
+                }`}
               />
+              {fieldErrors.keyAchievement && (
+                <p role="alert" className="mt-1 text-[10px] text-rose-400">{fieldErrors.keyAchievement}</p>
+              )}
             </div>
+
+            {aiError && (
+              <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span>{aiError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleGenerateWithAi}
+                  className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold text-[11px] flex items-center gap-1 flex-shrink-0"
+                >
+                  <RefreshCw className="w-3 h-3" /> Retry
+                </button>
+              </div>
+            )}
+
+            {isAiGenerated && aiMeta?.keyHighlights?.length > 0 && (
+              <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/25 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono font-bold text-cyan-300 uppercase">
+                    AI Positioning Highlights ({aiMeta.model})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleResetToTemplate}
+                    className="text-[10px] text-slate-400 hover:text-white underline"
+                  >
+                    Use Instant Template
+                  </button>
+                </div>
+                <ul className="space-y-1 text-[11px] text-slate-300">
+                  {aiMeta.keyHighlights.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5">
+                      <span className="text-cyan-400">•</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </GlassCard>
         </div>
 
@@ -204,9 +373,20 @@ export default function CoverLetterView({ resumeData = {}, addToast }) {
         <div className="lg:col-span-7">
           <div className="p-6 sm:p-8 bg-white text-slate-900 rounded-2xl shadow-2xl min-h-[580px] font-sans text-xs leading-relaxed space-y-4 border-t-8 border-pink-500">
             <div className="flex items-center justify-between border-b pb-3 border-slate-200 no-print">
-              <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">
-                Letter Preview ({TONE_STYLES[selectedTone].label})
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">
+                  Letter Preview ({TONE_STYLES[selectedTone].label})
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                    isAiGenerated
+                      ? 'bg-cyan-100 text-cyan-800'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  {isAiGenerated ? 'Gemini AI' : 'Template'}
+                </span>
+              </div>
               <button
                 onClick={handleCopy}
                 className="text-pink-600 hover:text-pink-700 text-xs font-bold flex items-center gap-1"

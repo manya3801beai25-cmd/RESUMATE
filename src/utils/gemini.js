@@ -65,6 +65,48 @@ export function validateQuestionsResponse(data) {
 }
 
 /**
+ * Shared POST helper for /api/* serverless Gemini endpoints.
+ */
+async function postGeminiApi(endpoint, body, { signal, unreachableMessage, actionLabel }) {
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw err;
+    }
+    throw new Error(
+      unreachableMessage ||
+        'Unable to reach the AI service. Please check your connection or local dev server.'
+    );
+  }
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error(`Server returned an invalid response (HTTP ${response.status}).`);
+  }
+
+  if (!response.ok) {
+    const error = new Error(
+      payload?.error || `Failed to ${actionLabel} (HTTP ${response.status}).`
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  return payload;
+}
+
+/**
  * Requests dynamically generated interview questions from the serverless /api/generate-questions endpoint.
  */
 export async function generateInterviewQuestions({
@@ -80,44 +122,117 @@ export async function generateInterviewQuestions({
     throw new Error('Please specify a target job role before generating questions.');
   }
 
-  let response;
-  try {
-    response = await fetch('/api/generate-questions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        jobRole: jobRole.trim(),
-        experienceLevel,
-        resumeText: resumeText || '',
-        extractedSkills: Array.isArray(extractedSkills) ? extractedSkills : [],
-        previousQuestions: Array.isArray(previousQuestions) ? previousQuestions : [],
-        count,
-      }),
+  const payload = await postGeminiApi(
+    '/api/generate-questions',
+    {
+      jobRole: jobRole.trim(),
+      experienceLevel,
+      resumeText: resumeText || '',
+      extractedSkills: Array.isArray(extractedSkills) ? extractedSkills : [],
+      previousQuestions: Array.isArray(previousQuestions) ? previousQuestions : [],
+      count,
+    },
+    {
       signal,
-    });
-  } catch (err) {
-    if (err?.name === 'AbortError') {
-      throw err;
+      unreachableMessage:
+        'Unable to reach the interview question API. Please check your connection or local dev server.',
+      actionLabel: 'generate interview questions',
     }
-    throw new Error(
-      'Unable to reach the interview question API. Please check your connection or local dev server.'
-    );
-  }
-
-  let payload;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new Error(`Server returned an invalid response (HTTP ${response.status}).`);
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      payload?.error || `Failed to generate interview questions (HTTP ${response.status}).`
-    );
-  }
+  );
 
   return validateQuestionsResponse(payload);
+}
+
+/**
+ * Requests an AI-tailored cover letter from /api/generate-cover-letter.
+ */
+export async function generateAiCoverLetter({
+  candidateName,
+  candidateEmail,
+  candidatePhone,
+  targetRole,
+  companyName,
+  hiringManager,
+  keySkills,
+  yearsOfExperience,
+  keyAchievement,
+  tone = 'professional',
+  resumeSummary = '',
+  signal,
+}) {
+  if (!companyName?.trim() || !targetRole?.trim()) {
+    throw new Error('Please provide both target company and job title.');
+  }
+
+  const payload = await postGeminiApi(
+    '/api/generate-cover-letter',
+    {
+      candidateName,
+      candidateEmail,
+      candidatePhone,
+      targetRole: targetRole.trim(),
+      companyName: companyName.trim(),
+      hiringManager,
+      keySkills: Array.isArray(keySkills) ? keySkills : [],
+      yearsOfExperience,
+      keyAchievement,
+      tone,
+      resumeSummary,
+    },
+    {
+      signal,
+      unreachableMessage:
+        'Unable to reach the Cover Letter AI API. Please check your connection or local dev server.',
+      actionLabel: 'generate cover letter',
+    }
+  );
+
+  if (!payload?.fullLetter || typeof payload.fullLetter !== 'string') {
+    throw new Error('The AI service returned an invalid cover letter response.');
+  }
+
+  return payload;
+}
+
+/**
+ * Requests AI LinkedIn headline & About optimization from /api/optimize-linkedin.
+ */
+export async function optimizeLinkedInWithAi({
+  targetRole,
+  headline,
+  skills,
+  resumeSummary = '',
+  language = 'en',
+  signal,
+}) {
+  if (!targetRole?.trim()) {
+    throw new Error('Please enter a target job title before optimizing.');
+  }
+
+  const payload = await postGeminiApi(
+    '/api/optimize-linkedin',
+    {
+      targetRole: targetRole.trim(),
+      headline: headline || '',
+      skills: Array.isArray(skills) ? skills : [],
+      resumeSummary,
+      language,
+    },
+    {
+      signal,
+      unreachableMessage:
+        'Unable to reach the LinkedIn Optimizer AI API. Please check your connection or local dev server.',
+      actionLabel: 'optimize LinkedIn profile',
+    }
+  );
+
+  if (
+    !Array.isArray(payload?.generatedHeadlines) ||
+    payload.generatedHeadlines.length === 0 ||
+    typeof payload?.generatedAbout !== 'string'
+  ) {
+    throw new Error('The AI service returned an incomplete LinkedIn optimization response.');
+  }
+
+  return payload;
 }

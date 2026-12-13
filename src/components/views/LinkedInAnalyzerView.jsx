@@ -1,45 +1,67 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { 
   analyzeLinkedInProfile, 
   LINKEDIN_SAMPLE_PROFILES 
 } from '../../utils/linkedinEngine';
+import { extractSkillsFromResume } from '../../utils/jobMatchingEngine';
+import { validateRequiredText } from '../../utils/validation';
+import { optimizeLinkedInWithAi } from '../../utils/gemini';
 import { 
   Linkedin, 
   Sparkles, 
   Copy, 
   Check, 
-  Target, 
-  RotateCcw,
-  Wand2
+  Wand2,
+  Loader2,
+  AlertCircle,
+  RefreshCw
 } from 'lucide-react';
 
 /**
  * LinkedInAnalyzerView - Short, Clean, and Easy-to-Understand
  */
-export default function LinkedInAnalyzerView({ addToast }) {
+export default function LinkedInAnalyzerView({ resumeData, addToast }) {
   const { currentLang } = useLanguage();
 
   // 1. Just 2 Short Inputs! (Role & Headline)
-  const [targetRole, setTargetRole] = useState(LINKEDIN_SAMPLE_PROFILES.fullstack.targetRole);
+  const [targetRole, setTargetRole] = useState(
+    () => resumeData?.personal?.roleTitle?.trim() || LINKEDIN_SAMPLE_PROFILES.fullstack.targetRole
+  );
   const [headline, setHeadline] = useState(LINKEDIN_SAMPLE_PROFILES.fullstack.headline);
 
-  // Copy state
+  // Copy & AI async states
   const [copiedIdx, setCopiedIdx] = useState(null);
   const [isAboutCopied, setIsAboutCopied] = useState(false);
+  const [isOptimizing, setIsOptimizing] = useState(false);
+  const [apiError, setApiError] = useState('');
+  const [aiResult, setAiResult] = useState(null);
+  const [roleError, setRoleError] = useState('');
+  const abortControllerRef = useRef(null);
 
-  // 2. Real-time Analysis
-  const analysisResult = useMemo(() => {
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
+
+  const resumeSkills = useMemo(() => extractSkillsFromResume(resumeData), [resumeData]);
+
+  // 2. Real-time Local Heuristic Analysis (instant baseline/fallback)
+  const localResult = useMemo(() => {
     return analyzeLinkedInProfile({
       headline,
-      about: `Software engineer specializing in building modern web applications. Open to new roles.`,
-      skills: 'React, Node.js, JavaScript, SQL, TypeScript',
+      about: resumeData?.summary || 'Software engineer specializing in building modern web applications. Open to new roles.',
+      skills: resumeSkills.join(', '),
       targetRole,
       language: currentLang
     });
-  }, [headline, targetRole, currentLang]);
+  }, [headline, targetRole, currentLang, resumeData, resumeSkills]);
 
-  const { overallScore, headlineFeedback, generatedHeadlines, generatedAbout } = analysisResult;
+  const activeResult = aiResult || localResult;
+  const { overallScore, headlineFeedback, generatedHeadlines, generatedAbout } = activeResult;
 
   // 3. Fast Presets (1-Click Sample Loading)
   const handleLoadSample = useCallback((key) => {
@@ -47,9 +69,51 @@ export default function LinkedInAnalyzerView({ addToast }) {
     if (prof) {
       setTargetRole(prof.targetRole);
       setHeadline(prof.headline);
+      setAiResult(null);
+      setApiError('');
+      setRoleError('');
       if (addToast) addToast(`Loaded ${prof.label} sample!`, 'success');
     }
   }, [addToast]);
+
+  const handleOptimizeWithAi = async () => {
+    const validationError = validateRequiredText(targetRole, 'Target job title', 2);
+    if (validationError) {
+      setRoleError(validationError);
+      if (addToast) addToast(validationError, 'error');
+      return;
+    }
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setIsOptimizing(true);
+    setApiError('');
+
+    try {
+      const response = await optimizeLinkedInWithAi({
+        targetRole,
+        headline,
+        skills: resumeSkills,
+        resumeSummary: resumeData?.summary || '',
+        language: currentLang,
+        signal: controller.signal,
+      });
+
+      setAiResult(response);
+      if (addToast) addToast('LinkedIn profile optimized with Gemini AI!', 'success');
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      const message = err?.message || 'Failed to optimize LinkedIn profile with AI.';
+      setApiError(message);
+      if (addToast) addToast(message, 'error');
+    } finally {
+      setIsOptimizing(false);
+    }
+  };
 
   // Copy helper
   const handleCopy = (text, type, idx = null) => {
@@ -102,15 +166,24 @@ export default function LinkedInAnalyzerView({ addToast }) {
         <div className="md:col-span-7 p-5 rounded-2xl bg-[#090f1d] border border-white/10 space-y-3.5 shadow-md">
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Target Job Title
+              Target Job Title *
             </label>
             <input
               type="text"
               value={targetRole}
-              onChange={(e) => setTargetRole(e.target.value)}
+              onChange={(e) => {
+                setTargetRole(e.target.value);
+                if (roleError) setRoleError('');
+              }}
+              aria-invalid={Boolean(roleError)}
               placeholder="e.g. Senior Full Stack Engineer"
-              className="w-full px-3 py-2 text-xs rounded-xl bg-black/40 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-[#0A66C2]"
+              className={`w-full px-3 py-2 text-xs rounded-xl bg-black/40 border text-white placeholder-slate-500 focus:outline-none ${
+                roleError ? 'border-rose-500/70' : 'border-white/10 focus:border-[#0A66C2]'
+              }`}
             />
+            {roleError && (
+              <p role="alert" className="mt-1 text-[11px] text-rose-400">{roleError}</p>
+            )}
           </div>
 
           <div>
@@ -126,6 +199,44 @@ export default function LinkedInAnalyzerView({ addToast }) {
               className="w-full px-3 py-2 text-xs rounded-xl bg-black/40 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-[#0A66C2] leading-relaxed"
             />
           </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleOptimizeWithAi}
+              disabled={isOptimizing}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-60 text-slate-950 font-bold text-xs shadow-glow-cyan flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              {isOptimizing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+              {isOptimizing ? 'Optimizing with Gemini AI...' : 'Optimize with Gemini AI'}
+            </button>
+
+            {aiResult && (
+              <button
+                type="button"
+                onClick={() => setAiResult(null)}
+                className="text-[11px] text-slate-400 hover:text-white underline"
+              >
+                Reset to Instant Audit
+              </button>
+            )}
+          </div>
+
+          {apiError && (
+            <div role="alert" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                <span>{apiError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleOptimizeWithAi}
+                className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold text-[11px] flex items-center gap-1 flex-shrink-0"
+              >
+                <RefreshCw className="w-3 h-3" /> Retry
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Right: Score Dial & 2 Quick Tips */}
@@ -173,10 +284,19 @@ export default function LinkedInAnalyzerView({ addToast }) {
               AI-Generated High-Converting Headlines
             </h3>
           </div>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+              aiResult
+                ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+                : 'bg-white/5 text-slate-400 border-white/10'
+            }`}
+          >
+            {aiResult ? `Gemini AI (${aiResult.meta?.model || 'live'})` : 'Instant Audit'}
+          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {generatedHeadlines.slice(0, 2).map((item, idx) => {
+          {generatedHeadlines.slice(0, aiResult ? 3 : 2).map((item, idx) => {
             const isCopied = copiedIdx === idx;
             return (
               <div
