@@ -353,3 +353,258 @@ export function crossCheckResumeWithRoadmap(userSkills = [], roadmap) {
   };
 }
 
+/**
+ * Hardcoded Checkpoint Questions per Roadmap Track
+ * Used as a reliable offline/API-limit fallback when Gemini quota or rate limits are reached.
+ */
+export const HARDCODED_ROADMAP_QUESTIONS = {
+  ml_engineer: [
+    {
+      id: 'hc-ml-1',
+      question: 'Why does vectorization in NumPy outperform standard Python loops for matrix operations?',
+      category: 'Technical',
+      difficulty: 'Easy',
+      phase: 'Phase 2: Scientific Data Stack',
+      answer:
+        'NumPy arrays store homogeneous data in contiguous memory blocks and delegate operations to compiled C loops without Python interpreter type-checking overhead per element.',
+      tip: 'Mention memory locality and broadcasting when explaining performance gains.'
+    },
+    {
+      id: 'hc-ml-2',
+      question: 'How do you detect and prevent overfitting when training a machine learning model?',
+      category: 'Conceptual',
+      difficulty: 'Medium',
+      phase: 'Phase 3: ML Algorithms & Evaluation',
+      answer:
+        'Monitor training vs. validation loss using k-fold cross-validation. Prevent overfitting with regularization (L1/L2, dropout), early stopping, feature selection, or gathering more diverse training data.',
+      tip: 'Tie your answer to bias-variance trade-off and metrics like ROC-AUC or F1-score.'
+    },
+    {
+      id: 'hc-ml-3',
+      question: 'Your deployed ML API has high inference latency in production. How would you diagnose and optimize it?',
+      category: 'Scenario-Based',
+      difficulty: 'Hard',
+      phase: 'Phase 4: MLOps & Deployment',
+      answer:
+        'Profile preprocessing vs. model forward-pass latency, batch incoming requests, export weights to ONNX/TensorRT, quantize if accuracy permits, and cache frequent feature lookups in Redis.',
+      tip: 'Explain how you validate accuracy regression before shipping quantized or distilled models.'
+    },
+    {
+      id: 'hc-ml-4',
+      question: 'Describe an ML project where data quality issues forced you to rethink your feature pipeline.',
+      category: 'HR',
+      difficulty: 'Medium',
+      phase: 'Phase 2: Feature Engineering',
+      answer:
+        'Explain the missing-value or data-leakage issue you uncovered during EDA, how you built deterministic validation checks in Pandas, and the measurable boost in validation stability.',
+      tip: 'Emphasize reproducibility and automated schema checks.'
+    }
+  ],
+  fullstack: [
+    {
+      id: 'hc-fs-1',
+      question: 'When should you lift state up vs. use React Context API or local state?',
+      category: 'Technical',
+      difficulty: 'Easy',
+      phase: 'Phase 2: React Architecture',
+      answer:
+        'Keep state as local as possible; lift it to the nearest common parent when sibling components need to stay in sync; use Context API for cross-cutting concerns like auth or theme to avoid deep prop drilling.',
+      tip: 'Note that frequent Context updates re-render all consumers unless split or memoized.'
+    },
+    {
+      id: 'hc-fs-2',
+      question: 'How do JWT authentication and HTTP-only cookies work together to secure a REST API?',
+      category: 'Conceptual',
+      difficulty: 'Medium',
+      phase: 'Phase 3: Backend APIs & Databases',
+      answer:
+        'The server signs a short-lived JWT and sets it inside an HttpOnly, Secure, SameSite cookie so JavaScript cannot read it (mitigating XSS), while CSRF protection and refresh token rotation secure ongoing sessions.',
+      tip: 'Compare localStorage vs. HttpOnly cookies for token storage security.'
+    },
+    {
+      id: 'hc-fs-3',
+      question: 'A React dashboard slows down while rendering and filtering 5,000 rows from an API. How do you fix it?',
+      category: 'Scenario-Based',
+      difficulty: 'Hard',
+      phase: 'Phase 4: Full-Stack Capstone',
+      answer:
+        'Move filtering/pagination to the backend API, debounce search inputs on the client, virtualize long lists if needed, and memoize expensive derived calculations with useMemo.',
+      tip: 'Mention measuring before and after with React DevTools Profiler.'
+    },
+    {
+      id: 'hc-fs-4',
+      question: 'Tell me about a full-stack feature you shipped end-to-end and a trade-off you had to make.',
+      category: 'HR',
+      difficulty: 'Easy',
+      phase: 'Phase 4: Full-Stack Capstone',
+      answer:
+        'Walk through requirements, API contract design, database schema, frontend UX states (loading/error/empty), and how you balanced delivery speed with test coverage.',
+      tip: 'Keep the focus on ownership and user impact.'
+    }
+  ],
+  java_backend: [
+    {
+      id: 'hc-java-1',
+      question: 'How does Spring Boot auto-configuration work, and what is the role of Dependency Injection?',
+      category: 'Technical',
+      difficulty: 'Easy',
+      phase: 'Phase 2: Spring Boot',
+      answer:
+        'Dependency Injection decouples components by letting the Spring IoC container instantiate and wire beans. @SpringBootApplication enables auto-configuration, registering sensible beans conditionally based on classpath dependencies.',
+      tip: 'Prefer constructor injection for immutability and easier unit testing with JUnit/Mockito.'
+    },
+    {
+      id: 'hc-java-2',
+      question: 'What is the Hibernate N+1 query problem, and how do you solve it in JPA?',
+      category: 'Conceptual',
+      difficulty: 'Medium',
+      phase: 'Phase 2: Hibernate & JPA',
+      answer:
+        'Loading N parent entities with lazy child collections triggers 1 query for parents plus N extra queries per child access. Fix it with JOIN FETCH in JPQL, @EntityGraph, or batch fetching.',
+      tip: 'Mention inspecting generated SQL logs during integration tests.'
+    },
+    {
+      id: 'hc-java-3',
+      question: 'A downstream payment microservice is timing out under heavy load. How do you protect your Spring Boot service?',
+      category: 'Scenario-Based',
+      difficulty: 'Hard',
+      phase: 'Phase 3: Microservices & Kafka',
+      answer:
+        'Set strict connection/read timeouts, wrap calls in a Resilience4j circuit breaker with fallback behavior, offload non-blocking notifications to Kafka topics, and add idempotency keys.',
+      tip: 'Explain graceful degradation so failures do not cascade across threads.'
+    },
+    {
+      id: 'hc-java-4',
+      question: 'How do you approach writing maintainable unit and integration tests for backend services?',
+      category: 'HR',
+      difficulty: 'Medium',
+      phase: 'Phase 3: Microservices & Kafka',
+      answer:
+        'Unit test business logic quickly with JUnit 5 and Mockito, verify JPA/SQL queries and REST controllers with SpringBootTest/Testcontainers, and enforce CI checks before merging.',
+      tip: 'Give an example of a regression caught by automated tests.'
+    }
+  ],
+  data_analyst: [
+    {
+      id: 'hc-da-1',
+      question: 'What is the difference between WHERE and HAVING, and when do you use SQL Window Functions?',
+      category: 'Technical',
+      difficulty: 'Easy',
+      phase: 'Phase 1: Advanced SQL',
+      answer:
+        'WHERE filters individual rows before aggregation, whereas HAVING filters grouped results after GROUP BY. Window functions (ROW_NUMBER, RANK, SUM OVER) compute metrics across partitions without collapsing rows.',
+      tip: 'Provide a practical example like ranking top 3 products per category.'
+    },
+    {
+      id: 'hc-da-2',
+      question: 'How do you handle missing values and outliers during Exploratory Data Analysis in Pandas?',
+      category: 'Conceptual',
+      difficulty: 'Medium',
+      phase: 'Phase 2: Python for Data Analysis',
+      answer:
+        'Investigate whether missingness is random or structural; impute numeric gaps with median/group averages or flag missing categories, and examine outliers via IQR/z-scores before capping or segmenting.',
+      tip: 'Always check how transformations impact downstream business KPIs.'
+    },
+    {
+      id: 'hc-da-3',
+      question: 'Stakeholders say your dashboard KPIs disagree with finance reports. How do you investigate?',
+      category: 'Scenario-Based',
+      difficulty: 'Medium',
+      phase: 'Phase 3: BI & Dashboards',
+      answer:
+        'Reconcile metric definitions, timezone boundaries, filter defaults, and SQL join cardinality (checking for fan-out duplicates), then document a single source-of-truth metric glossary.',
+      tip: 'Highlight clear communication with non-technical stakeholders.'
+    },
+    {
+      id: 'hc-da-4',
+      question: 'Tell me about an insight you uncovered that directly influenced a product or business decision.',
+      category: 'HR',
+      difficulty: 'Easy',
+      phase: 'Phase 3: BI & Dashboards',
+      answer:
+        'Summarize the business question, the SQL/Pandas analysis you ran, how you visualized the trend clearly, and the concrete action or revenue/efficiency improvement that followed.',
+      tip: 'Lead with the outcome, then explain the methodology briefly.'
+    }
+  ],
+  general: [
+    {
+      id: 'hc-gen-1',
+      question: 'How do you break down an unfamiliar technical skill on your roadmap into a portfolio-ready project?',
+      category: 'Conceptual',
+      difficulty: 'Easy',
+      phase: 'Phase 1: Foundations',
+      answer:
+        'Start with core documentation and a minimal working prototype, define one clear real-world problem, add automated tests and error handling, and document architecture trade-offs in the README.',
+      tip: 'Small, finished projects with clean demos beat oversized unfinished repos.'
+    },
+    {
+      id: 'hc-gen-2',
+      question: 'What strategies do you use to debug a complex issue across frontend, API, and database layers?',
+      category: 'Technical',
+      difficulty: 'Medium',
+      phase: 'Phase 2: Core Engineering',
+      answer:
+        'Reproduce reliably with minimal inputs, isolate the failing boundary using network traces, structured server logs, and query plans, verify assumptions step by step, and add a regression test.',
+      tip: 'Explain how you narrow the search space systematically instead of guessing.'
+    },
+    {
+      id: 'hc-gen-3',
+      question: 'A project requirement changes mid-sprint while you are halfway through implementation. How do you respond?',
+      category: 'Scenario-Based',
+      difficulty: 'Medium',
+      phase: 'Phase 3: Delivery & Architecture',
+      answer:
+        'Clarify the goal behind the change, assess impact on existing schema/APIs, salvage reusable modules, communicate revised timeline trade-offs transparently, and ship incrementally.',
+      tip: 'Show adaptability and pragmatic scope management.'
+    },
+    {
+      id: 'hc-gen-4',
+      question: 'How do you prioritize which skills to learn next when preparing for target roles?',
+      category: 'HR',
+      difficulty: 'Easy',
+      phase: 'Phase 4: Career Readiness',
+      answer:
+        'Cross-check target job descriptions against current resume strengths, focus first on high-leverage core gaps, validate understanding by building projects, and practice explaining trade-offs aloud.',
+      tip: 'Connect your learning plan directly to measurable readiness milestones.'
+    }
+  ]
+};
+
+/**
+ * Returns hardcoded checkpoint questions for a given roadmap ID or role fallback.
+ */
+export function getHardcodedQuestionsForRole(roleId) {
+  if (roleId && HARDCODED_ROADMAP_QUESTIONS[roleId]) {
+    return HARDCODED_ROADMAP_QUESTIONS[roleId];
+  }
+  return HARDCODED_ROADMAP_QUESTIONS.general;
+}
+
+/**
+ * Selects the closest hardcoded roadmap and hardcoded checkpoint questions
+ * when the Gemini API limit or rate quota is reached.
+ */
+export function getHardcodedRoadmapFallback(targetRole = '') {
+  const query = (typeof targetRole === 'string' ? targetRole : '').toLowerCase();
+
+  let matched = CAREER_ROADMAPS.find((r) => r.title.toLowerCase() === query.trim());
+
+  if (!matched) {
+    if (/(ml|machine learning|ai|deep learning|pytorch|data scien)/i.test(query)) {
+      matched = CAREER_ROADMAPS.find((r) => r.id === 'ml_engineer');
+    } else if (/(java|spring|hibernate|kafka|backend)/i.test(query)) {
+      matched = CAREER_ROADMAPS.find((r) => r.id === 'java_backend');
+    } else if (/(data analyst|analytics|tableau|powerbi|sql|bi\b)/i.test(query)) {
+      matched = CAREER_ROADMAPS.find((r) => r.id === 'data_analyst');
+    } else if (/(full\s*stack|frontend|react|node|web|javascript|software)/i.test(query)) {
+      matched = CAREER_ROADMAPS.find((r) => r.id === 'fullstack');
+    }
+  }
+
+  const roadmap = matched || CAREER_ROADMAPS[1] || CAREER_ROADMAPS[0];
+  return {
+    roadmap,
+    questions: getHardcodedQuestionsForRole(roadmap.id)
+  };
+}
+

@@ -14,9 +14,22 @@ import {
 } from '../utils/validation';
 import {
   validateQuestionsResponse,
+  validateRoadmapResponse,
   generateAiCoverLetter,
+  generateCareerRoadmap,
   optimizeLinkedInWithAi,
+  sendMentorChatMessage,
+  isGeminiLimitError,
 } from '../utils/gemini';
+import {
+  getHardcodedQuestionsForRole,
+  getHardcodedRoadmapFallback,
+} from '../utils/roadmapData';
+import {
+  INITIAL_MENTORS,
+  filterMentors,
+  generateFallbackMentorReply,
+} from '../utils/mentorData';
 
 describe('ATS Engine', () => {
   it('extracts known technical and soft skills from resume text', () => {
@@ -140,5 +153,107 @@ describe('Gemini Client Helpers', () => {
     await expect(
       optimizeLinkedInWithAi({ targetRole: 'Frontend Engineer', headline: 'React Dev' })
     ).rejects.toThrow('Rate limit exceeded');
+  });
+
+  it('validates roadmap responses, detects API limit errors, and provides hardcoded fallbacks', async () => {
+    expect(() => validateRoadmapResponse({ roadmap: { phases: [] } })).toThrow();
+
+    const valid = validateRoadmapResponse({
+      roadmap: {
+        title: 'Cloud & DevOps Engineer',
+        icon: '☁️',
+        category: 'Cloud Engineering',
+        salary: '₹14 - 28 LPA',
+        description: 'CI/CD and Kubernetes mastery.',
+        phases: [
+          {
+            title: 'Phase 1: Containers',
+            steps: [
+              {
+                title: 'Docker Fundamentals',
+                skills: ['Dockerfiles', 'Multi-stage Builds'],
+                learningTips: 'Keep images slim.',
+                projectIdea: 'Containerize a Node API.',
+              },
+            ],
+          },
+        ],
+      },
+      questions: [
+        {
+          question: 'Why use multi-stage Docker builds?',
+          category: 'Technical',
+          difficulty: 'Easy',
+          phase: 'Phase 1: Containers',
+          answer: 'To reduce final image size by excluding build dependencies.',
+          tip: 'Give an example comparing alpine vs full node images.',
+        },
+      ],
+    });
+
+    expect(valid.roadmap.title).toBe('Cloud & DevOps Engineer');
+    expect(valid.roadmap.phases[0].steps[0].skills).toEqual(['Dockerfiles', 'Multi-stage Builds']);
+    expect(valid.questions).toHaveLength(1);
+
+    expect(isGeminiLimitError({ status: 429, message: 'Quota exceeded' })).toBe(true);
+    expect(isGeminiLimitError({ status: 401, message: 'Invalid API key' })).toBe(false);
+
+    const fallback = getHardcodedRoadmapFallback('Java Spring Boot Backend');
+    expect(fallback.roadmap.id).toBe('java_backend');
+    expect(fallback.questions.length).toBeGreaterThan(0);
+    expect(getHardcodedQuestionsForRole('unknown_role').length).toBeGreaterThan(0);
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        roadmap: valid.roadmap,
+        questions: valid.questions,
+        meta: { model: 'gemini-3.5-flash-lite' },
+      }),
+    });
+
+    const generated = await generateCareerRoadmap({
+      targetRole: 'Cloud & DevOps Engineer',
+      currentSkills: ['Docker'],
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/generate-roadmap',
+      expect.objectContaining({ method: 'POST' })
+    );
+    expect(generated.roadmap.isAiGenerated).toBe(true);
+  });
+
+  it('filters mentors by company/role, generates fallback replies, and calls /api/mentor-chat', async () => {
+    const amazonMentors = filterMentors(INITIAL_MENTORS, { companyFilter: 'Amazon' });
+    expect(amazonMentors).toHaveLength(1);
+    expect(amazonMentors[0].name).toBe('Ananya Verma');
+
+    const fallbackReply = generateFallbackMentorReply({
+      mentor: amazonMentors[0],
+      userMessage: 'How should I prepare for Amazon interview rounds?',
+      candidateRole: 'Java Backend Engineer',
+    });
+    expect(fallbackReply.reply).toContain('Amazon');
+    expect(fallbackReply.followUpSuggestions.length).toBeGreaterThan(0);
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        reply: 'Focus on Leadership Principles and clean Java LLD.',
+        followUpSuggestions: ['Ask about LLD patterns'],
+      }),
+    });
+
+    const aiReply = await sendMentorChatMessage({
+      mentor: amazonMentors[0],
+      userMessage: 'What should I study first?',
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/mentor-chat',
+      expect.objectContaining({ method: 'POST' })
+    );
+    expect(aiReply.reply).toContain('Leadership Principles');
   });
 });

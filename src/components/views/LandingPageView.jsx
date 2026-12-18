@@ -14,7 +14,8 @@ import {
   Linkedin,
   GraduationCap,
   HelpCircle,
-  Layers
+  Layers,
+  Users
 } from 'lucide-react';
 import ScoreGauge from '../common/ScoreGauge';
 import GlassCard from '../common/GlassCard';
@@ -119,6 +120,15 @@ export default function LandingPageView({ onNavigate, addToast }) {
       tag: 'HELP & SUPPORT',
       desc: 'Simple accordion FAQs explaining all RESUMATE features, privacy, PDF exports, and quick tips for landing interviews.',
       stat: '10 Essential FAQs & Tips'
+    },
+    {
+      id: 'mentors',
+      title: '1:1 Insider Mentor Connect',
+      icon: Users,
+      accent: 'violet',
+      tag: 'NEW • MENTORSHIP',
+      desc: 'Connect with professionals already working at your target company or role for doubt-clearing chat and face-to-face video meetings.',
+      stat: 'Live Chat & 1:1 Video Calls'
     }
   ];
 

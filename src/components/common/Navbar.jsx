@@ -5,6 +5,7 @@ import {
   ClipboardList,
   GraduationCap,
   Compass,
+  Users,
   Linkedin,
   FileEdit, 
   ScanSearch, 
@@ -26,12 +27,13 @@ export default function Navbar({ user, onOpenAuthModal }) {
     { to: '/cover-letter', label: 'Cover Letter', icon: Mail },
   ];
 
-  // 2. NEW FEATURES (Added right afterwards in sequence: Interview -> App Tracker -> LinkedIn -> Roadmap)
+  // 2. NEW FEATURES (Added right afterwards in sequence: Interview -> App Tracker -> LinkedIn -> Roadmap -> Mentors)
   const newFeatures = [
     { to: '/interview-prep', label: 'Interview Prep', icon: GraduationCap },
     { to: '/tracker', label: 'App Tracker', icon: ClipboardList },
     { to: '/linkedin-analyzer', label: 'LinkedIn Audit', icon: Linkedin },
     { to: '/roadmap', label: 'Roadmap', icon: Compass },
+    { to: '/mentors', label: 'Mentors', icon: Users },
   ];
 
   // 3. END FEATURE (Help Desk placed at the very end of navigation)

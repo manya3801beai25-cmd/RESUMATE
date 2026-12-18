@@ -5,6 +5,8 @@ const API_ROUTE_MODULES = {
   '/api/generate-questions': '/api/generate-questions.js',
   '/api/generate-cover-letter': '/api/generate-cover-letter.js',
   '/api/optimize-linkedin': '/api/optimize-linkedin.js',
+  '/api/generate-roadmap': '/api/generate-roadmap.js',
+  '/api/mentor-chat': '/api/mentor-chat.js',
 };
 
 function localVercelApiPlugin(env) {

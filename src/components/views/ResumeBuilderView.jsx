@@ -144,6 +144,45 @@ export default function ResumeBuilderView({
     }
   };
 
+  // Handle Education changes, additions, and removals
+  const handleEducationChange = useCallback((id, field, value) => {
+    if (onUpdateResume) {
+      onUpdateResume(prev => ({
+        ...prev,
+        education: (prev.education || []).map(edu => edu.id === id ? { ...edu, [field]: value } : edu)
+      }));
+    }
+  }, [onUpdateResume]);
+
+  const addEducation = () => {
+    const newEdu = {
+      id: `edu-${Date.now()}`,
+      degree: '',
+      school: '',
+      location: '',
+      year: '',
+      gpa: '',
+      coursework: ''
+    };
+    if (onUpdateResume) {
+      onUpdateResume(prev => ({
+        ...prev,
+        education: [...(prev.education || []), newEdu]
+      }));
+    }
+    if (addToast) addToast('New education slot added! Fill in your details.', 'info');
+  };
+
+  const deleteEducation = useCallback((id) => {
+    if (onUpdateResume) {
+      onUpdateResume(prev => ({
+        ...prev,
+        education: (prev.education || []).filter(edu => edu.id !== id)
+      }));
+    }
+    if (addToast) addToast('Education entry removed.', 'info');
+  }, [onUpdateResume, addToast]);
+
   // PDF Export
   const exportPDF = async () => {
     if (!resumePreviewRef.current) return;
@@ -532,57 +571,88 @@ export default function ResumeBuilderView({
             {/* 5. Education */}
             {activeSection === 'education' && (
               <div className="space-y-3">
-                <h3 className="text-xs font-mono font-bold text-cyan-300 uppercase">Education</h3>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-mono font-bold text-cyan-300 uppercase">Education</h3>
+                  <button
+                    type="button"
+                    onClick={addEducation}
+                    className="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-[11px] font-medium flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" /> Add Education
+                  </button>
+                </div>
+
                 {(resumeData.education || []).map((edu, idx) => (
                   <div key={edu.id} className="p-3 rounded-xl bg-slate-900/60 border border-white/10 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-white">
+                        #{idx + 1}. {edu.degree || 'New Degree / Certificate'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => deleteEducation(edu.id)}
+                        className="text-red-400 hover:text-red-300 p-1"
+                        title="Delete Education"
+                        aria-label={`Delete Education ${idx + 1}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
                     <input
                       type="text"
-                      placeholder="Degree (e.g. B.S. in Computer Science)"
-                      value={edu.degree}
-                      onChange={(e) => {
-                        const newEdus = [...(resumeData.education || [])];
-                        newEdus[idx].degree = e.target.value;
-                        if (onUpdateResume) onUpdateResume(prev => ({ ...prev, education: newEdus }));
-                      }}
+                      placeholder="Degree / Program (e.g. M.S. in AI, B.Tech CSE, High School, Bootcamp)"
+                      value={edu.degree || ''}
+                      onChange={(e) => handleEducationChange(edu.id, 'degree', e.target.value)}
                       className="w-full px-2.5 py-1.5 rounded glass-input text-xs"
                     />
-                    <input
-                      type="text"
-                      placeholder="University / Institution"
-                      value={edu.school}
-                      onChange={(e) => {
-                        const newEdus = [...(resumeData.education || [])];
-                        newEdus[idx].school = e.target.value;
-                        if (onUpdateResume) onUpdateResume(prev => ({ ...prev, education: newEdus }));
-                      }}
-                      className="w-full px-2.5 py-1.5 rounded glass-input text-xs"
-                    />
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input
                         type="text"
-                        placeholder="Graduation Year"
-                        value={edu.year}
-                        onChange={(e) => {
-                          const newEdus = [...(resumeData.education || [])];
-                          newEdus[idx].year = e.target.value;
-                          if (onUpdateResume) onUpdateResume(prev => ({ ...prev, education: newEdus }));
-                        }}
+                        placeholder="University / College / School (e.g. IIT Delhi, Stanford)"
+                        value={edu.school || ''}
+                        onChange={(e) => handleEducationChange(edu.id, 'school', e.target.value)}
                         className="px-2.5 py-1.5 rounded glass-input text-xs"
                       />
                       <input
                         type="text"
-                        placeholder="GPA (Optional)"
-                        value={edu.gpa}
-                        onChange={(e) => {
-                          const newEdus = [...(resumeData.education || [])];
-                          newEdus[idx].gpa = e.target.value;
-                          if (onUpdateResume) onUpdateResume(prev => ({ ...prev, education: newEdus }));
-                        }}
+                        placeholder="Location (e.g. New Delhi, India)"
+                        value={edu.location || ''}
+                        onChange={(e) => handleEducationChange(edu.id, 'location', e.target.value)}
                         className="px-2.5 py-1.5 rounded glass-input text-xs"
                       />
                     </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        placeholder="Year / Duration (e.g. 2020 - 2024)"
+                        value={edu.year || ''}
+                        onChange={(e) => handleEducationChange(edu.id, 'year', e.target.value)}
+                        className="px-2.5 py-1.5 rounded glass-input text-xs"
+                      />
+                      <input
+                        type="text"
+                        placeholder="GPA / Score (e.g. 9.1 CGPA / 94%)"
+                        value={edu.gpa || ''}
+                        onChange={(e) => handleEducationChange(edu.id, 'gpa', e.target.value)}
+                        className="px-2.5 py-1.5 rounded glass-input text-xs"
+                      />
+                    </div>
+                    <input
+                      type="text"
+                      placeholder="Honors / Relevant Coursework (Optional, e.g. Algorithms, ML)"
+                      value={edu.coursework || ''}
+                      onChange={(e) => handleEducationChange(edu.id, 'coursework', e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded glass-input text-xs"
+                    />
                   </div>
                 ))}
+
+                {(resumeData.education || []).length === 0 && (
+                  <p className="text-xs text-slate-400 italic py-2">
+                    No education entries yet. Click &quot;Add Education&quot; to add a degree, diploma, or certification.
+                  </p>
+                )}
               </div>
             )}
 
@@ -700,17 +770,27 @@ export default function ResumeBuilderView({
 
               {/* Education */}
               {resumeData.education && resumeData.education.length > 0 && (
-                <div>
+                <div className="space-y-1.5">
                   <h2 className="text-[11px] font-extrabold tracking-wider uppercase text-slate-900 border-b border-slate-300 pb-1 mb-1.5">
                     Education
                   </h2>
                   {resumeData.education.map((edu) => (
-                    <div key={edu.id} className="flex justify-between items-baseline text-[10.5px]">
-                      <div>
-                        <span className="font-bold text-slate-950">{edu.degree}</span>
-                        <span className="text-slate-600"> — {edu.school}</span>
+                    <div key={edu.id} className="text-[10.5px]">
+                      <div className="flex justify-between items-baseline gap-2">
+                        <div>
+                          <span className="font-bold text-slate-950">{edu.degree || 'Degree / Program'}</span>
+                          {edu.school && <span className="text-slate-600"> — {edu.school}</span>}
+                          {edu.location && <span className="text-slate-500">, {edu.location}</span>}
+                        </div>
+                        <span className="text-[10px] text-slate-500 font-mono shrink-0">{edu.year}</span>
                       </div>
-                      <span className="text-[10px] text-slate-500 font-mono">{edu.year}</span>
+                      {(edu.gpa || edu.coursework) && (
+                        <p className="text-[9.5px] text-slate-600">
+                          {edu.gpa ? `GPA/Score: ${edu.gpa}` : ''}
+                          {edu.gpa && edu.coursework ? ' • ' : ''}
+                          {edu.coursework ? `Coursework: ${edu.coursework}` : ''}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>

@@ -12,6 +12,7 @@ const LandingPageView = lazy(() => import('./components/views/LandingPageView'))
 const ApplicationTrackerView = lazy(() => import('./components/views/ApplicationTrackerView'));
 const InterviewPrepView = lazy(() => import('./components/views/InterviewPrepView'));
 const CareerRoadmapView = lazy(() => import('./components/views/CareerRoadmapView'));
+const MentorConnectView = lazy(() => import('./components/views/MentorConnectView'));
 const LinkedInAnalyzerView = lazy(() => import('./components/views/LinkedInAnalyzerView'));
 const ResumeBuilderView = lazy(() => import('./components/views/ResumeBuilderView'));
 const AtsScannerView = lazy(() => import('./components/views/AtsScannerView'));
@@ -213,6 +214,18 @@ function AppContent() {
             } 
           />
 
+          {/* 4. Feature 4: 1:1 Company & Role Mentor Connect */}
+          <Route
+            path="/mentors"
+            element={
+              <MentorConnectView
+                resumeData={resumeData}
+                user={user}
+                addToast={addToast}
+              />
+            }
+          />
+
           {/* 5. Feature 5: LinkedIn Profile Analyzer */}
           <Route 
             path="/linkedin-analyzer" 
@@ -355,6 +368,8 @@ function AppContent() {
             <button onClick={() => navigate('/linkedin-analyzer')} className="hover:text-blue-300 transition-colors">LinkedIn Audit</button>
             <span className="text-white/20">•</span>
             <button onClick={() => navigate('/roadmap')} className="hover:text-violet-300 transition-colors">Roadmap</button>
+            <span className="text-white/20">•</span>
+            <button onClick={() => navigate('/mentors')} className="hover:text-cyan-300 transition-colors">Mentors</button>
             <span className="text-white/20">|</span>
             <button onClick={() => navigate('/help-desk')} className="hover:text-cyan-400 transition-colors font-semibold">Help Desk</button>
           </div>

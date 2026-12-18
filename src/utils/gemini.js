@@ -234,3 +234,182 @@ export async function optimizeLinkedInWithAi({
 
   return payload;
 }
+
+/**
+ * Returns true when an error indicates Gemini rate limits, quota exhaustion, or transient high demand.
+ */
+export function isGeminiLimitError(error) {
+  if (error?.status === 429 || error?.status === 503) return true;
+  const message = typeof error?.message === 'string' ? error.message : '';
+  return /rate limit|quota|resource_exhausted|429|too many requests|api limit|high demand|overloaded|unavailable/i.test(
+    message
+  );
+}
+
+/**
+ * Validates and normalizes the structured JSON payload returned by /api/generate-roadmap.
+ */
+export function validateRoadmapResponse(data) {
+  const rawRoadmap = data?.roadmap;
+  if (!rawRoadmap || !Array.isArray(rawRoadmap.phases) || rawRoadmap.phases.length === 0) {
+    throw new Error('The AI service returned an invalid or empty career roadmap.');
+  }
+
+  const timestamp = Date.now();
+  const normalizedPhases = rawRoadmap.phases
+    .map((phase, pIndex) => {
+      if (!phase || typeof phase.title !== 'string' || !phase.title.trim()) return null;
+      const steps = Array.isArray(phase.steps)
+        ? phase.steps
+            .map((step, sIndex) => {
+              if (!step || typeof step.title !== 'string' || !step.title.trim()) return null;
+              const skills = Array.isArray(step.skills)
+                ? step.skills.filter((s) => typeof s === 'string' && s.trim()).map((s) => s.trim())
+                : [];
+              if (skills.length === 0) return null;
+              return {
+                id: step.id || `ai-p${pIndex + 1}-s${sIndex + 1}-${timestamp}`,
+                title: step.title.trim(),
+                skills,
+                learningTips:
+                  typeof step.learningTips === 'string' ? step.learningTips.trim() : '',
+                projectIdea:
+                  typeof step.projectIdea === 'string' ? step.projectIdea.trim() : '',
+              };
+            })
+            .filter(Boolean)
+        : [];
+
+      if (steps.length === 0) return null;
+      return {
+        id: phase.id || `ai-p${pIndex + 1}-${timestamp}`,
+        title: phase.title.trim(),
+        steps,
+      };
+    })
+    .filter(Boolean);
+
+  if (normalizedPhases.length === 0) {
+    throw new Error('No valid phases or skills were found in the Gemini roadmap response.');
+  }
+
+  const roadmap = {
+    id:
+      typeof rawRoadmap.id === 'string' && rawRoadmap.id.trim()
+        ? rawRoadmap.id.trim()
+        : `ai_roadmap_${timestamp}`,
+    title:
+      typeof rawRoadmap.title === 'string' && rawRoadmap.title.trim()
+        ? rawRoadmap.title.trim()
+        : 'AI Career Roadmap',
+    icon:
+      typeof rawRoadmap.icon === 'string' && rawRoadmap.icon.trim()
+        ? rawRoadmap.icon.trim()
+        : '🧭',
+    category:
+      typeof rawRoadmap.category === 'string' && rawRoadmap.category.trim()
+        ? rawRoadmap.category.trim()
+        : 'AI Personalized Track',
+    salary:
+      typeof rawRoadmap.salary === 'string' && rawRoadmap.salary.trim()
+        ? rawRoadmap.salary.trim()
+        : 'Competitive Market Band',
+    description:
+      typeof rawRoadmap.description === 'string' ? rawRoadmap.description.trim() : '',
+    isAiGenerated: true,
+    phases: normalizedPhases,
+  };
+
+  const questions = Array.isArray(data.questions)
+    ? data.questions
+        .filter((q) => q && typeof q.question === 'string' && q.question.trim())
+        .map((q, index) => ({
+          id: q.id || `ai-rq-${timestamp}-${index}`,
+          question: q.question.trim(),
+          category: VALID_CATEGORIES.has(q.category) ? q.category : 'Technical',
+          difficulty: VALID_DIFFICULTIES.has(q.difficulty) ? q.difficulty : 'Medium',
+          phase: typeof q.phase === 'string' && q.phase.trim() ? q.phase.trim() : 'Core Milestone',
+          answer: typeof q.answer === 'string' ? q.answer.trim() : '',
+          tip: typeof q.tip === 'string' ? q.tip.trim() : '',
+        }))
+    : [];
+
+  return {
+    roadmap,
+    questions,
+    meta: data.meta || null,
+  };
+}
+
+/**
+ * Requests a personalized career roadmap and checkpoint questions from /api/generate-roadmap.
+ */
+export async function generateCareerRoadmap({
+  targetRole,
+  experienceLevel = 'Mid-Level (2-4 years)',
+  currentSkills = [],
+  customFocus = '',
+  resumeSummary = '',
+  signal,
+}) {
+  if (!targetRole || !targetRole.trim()) {
+    throw new Error('Please enter a target career role before generating a roadmap.');
+  }
+
+  const payload = await postGeminiApi(
+    '/api/generate-roadmap',
+    {
+      targetRole: targetRole.trim(),
+      experienceLevel,
+      currentSkills: Array.isArray(currentSkills) ? currentSkills : [],
+      customFocus: typeof customFocus === 'string' ? customFocus.trim() : '',
+      resumeSummary: resumeSummary || '',
+    },
+    {
+      signal,
+      unreachableMessage:
+        'Unable to reach the Career Roadmap AI API. Please check your connection or local dev server.',
+      actionLabel: 'generate career roadmap',
+    }
+  );
+
+  return validateRoadmapResponse(payload);
+}
+
+/**
+ * Requests an insider mentor reply from /api/mentor-chat.
+ */
+export async function sendMentorChatMessage({
+  mentor,
+  userMessage,
+  candidateName = '',
+  candidateRole = '',
+  candidateSkills = [],
+  signal,
+}) {
+  if (!mentor?.name || !userMessage?.trim()) {
+    throw new Error('Please enter a message for your mentor.');
+  }
+
+  const payload = await postGeminiApi(
+    '/api/mentor-chat',
+    {
+      mentor,
+      userMessage: userMessage.trim(),
+      candidateName,
+      candidateRole,
+      candidateSkills: Array.isArray(candidateSkills) ? candidateSkills : [],
+    },
+    {
+      signal,
+      unreachableMessage: 'Unable to reach Mentor Chat AI service.',
+      actionLabel: 'send mentor chat message',
+    }
+  );
+
+  if (typeof payload?.reply !== 'string' || !payload.reply.trim()) {
+    throw new Error('Mentor AI service returned an empty reply.');
+  }
+
+  return payload;
+}
